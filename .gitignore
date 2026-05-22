@@ -90,6 +90,11 @@ scratch/
 mnt/
 frontend-rebuild-pack/
 clean_fonts.py
+install_dependencies.bat
+start_project.bat
+reset_activation.bat
+requirements.txt
+SETUP_GUIDE.md
 
 # ── Git / Archive ────────────────────────────────────────────
 *.zip

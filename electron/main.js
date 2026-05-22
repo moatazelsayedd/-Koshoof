@@ -22,11 +22,40 @@ function getOrCreateStoreKey() {
   try { fs.writeFileSync(keyPath, key, 'utf-8'); } catch (_) { /* best effort */ }
   return key;
 }
-const Store = require('electron-store');
-const store = new Store({
-  name: 'attendai-license',
-  encryptionKey: getOrCreateStoreKey(),
-});
+
+function createSafeStore() {
+  const Store = require('electron-store');
+  const userData = app.getPath('userData');
+  const storeName = 'attendai-license';
+  const configFile = path.join(userData, `${storeName}.json`);
+  const keyPath = path.join(userData, '.store_key');
+
+  function tryInitStore() {
+    const key = getOrCreateStoreKey();
+    const store = new Store({
+      name: storeName,
+      encryptionKey: key,
+    });
+    store.get('test-init');
+    return store;
+  }
+
+  try {
+    return tryInitStore();
+  } catch (e) {
+    try {
+      if (fs.existsSync(configFile)) {
+        fs.unlinkSync(configFile);
+      }
+      if (fs.existsSync(keyPath)) {
+        fs.unlinkSync(keyPath);
+      }
+    } catch (_) { /* best effort */ }
+    return tryInitStore();
+  }
+}
+
+const store = createSafeStore();
 
 process.env['ELECTRON_DISABLE_SECURITY_WARNINGS'] = 'true';
 
@@ -85,6 +114,13 @@ const HEARTBEAT_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6 hours
 const TIME_TAMPER_TOLERANCE_MS = 5 * 60 * 1000; // 5 minutes
 
 
+// ── Single Instance Lock ─────────────────────────────────────
+const gotTheLock = app.requestSingleInstanceLock();
+if (!gotTheLock) {
+  log('Another instance is already running — quitting.');
+  app.quit();
+}
+
 // ── State ─────────────────────────────────────────────────────
 let mainWindow = null;
 let activationWindow = null;
@@ -92,6 +128,8 @@ let backendProcess = null;
 let backendPort = null;
 let heartbeatTimer = null;
 let activationSucceeded = false;
+let _mainWindowEverShown = false;  // prevents window-all-closed guard from blocking quit
+let _backendLaunched = false;      // prevents double launchBackend
 let frontendHttpsServer = null;
 let frontendHttpsPort = 5000;
 
@@ -197,6 +235,11 @@ function waitForBackend(port, retries = 60, delay = 1000) {
 
 // ── Launch Backend ────────────────────────────────────────────
 async function launchBackend() {
+  if (_backendLaunched) {
+    log('launchBackend: already launched — skipping duplicate call');
+    return;
+  }
+  _backendLaunched = true;
   log('launchBackend: START');
 
   log('launchBackend: finding free port...');
@@ -204,11 +247,13 @@ async function launchBackend() {
   log(`launchBackend: port = ${backendPort}`);
 
   const secretKey = getOrCreateSecretKey();
+  const uploadsDir = path.join(app.getPath('userData'), 'uploads', 'profiles');
   const backendEnv = {
     ...process.env,
     PORT: String(backendPort),
     SECRET_KEY: secretKey,
     ATTENDAI_FEATURES_PATH: getFeaturesPath(),
+    UPLOAD_PROFILES_DIR: uploadsDir,
   };
 
   if (USE_DEV_PYTHON_BACKEND) {
@@ -424,6 +469,7 @@ function createWindow() {
   });
   mainWindow.once('ready-to-show', () => {
     log('createWindow: ready-to-show — showing window');
+    _mainWindowEverShown = true;
     mainWindow.show();
     if (IS_DEV) mainWindow.webContents.openDevTools();
   });
@@ -1042,8 +1088,12 @@ app.whenReady().then(async () => {
 
 app.on('window-all-closed', () => {
   log('window-all-closed');
-  if (activationSucceeded && !mainWindow) {
-    log('window-all-closed: activation succeeded, waiting for mainWindow. Ignoring.');
+  // If we are still in the activation phase (license window closing, no mainWindow yet),
+  // don't quit — mainWindow is about to be created by the activate-license IPC handler.
+  // Once mainWindow has ever been shown, this guard must NOT block app.quit().
+  const isActivationPhase = activationSucceeded && !mainWindow && !_mainWindowEverShown;
+  if (isActivationPhase) {
+    log('window-all-closed: activation phase — waiting for mainWindow. Ignoring.');
     return;
   }
   if (heartbeatTimer) clearInterval(heartbeatTimer);
@@ -1057,6 +1107,11 @@ app.on('window-all-closed', () => {
 
 app.on('before-quit', () => {
   log('before-quit');
+  // Destroy the renderer first to stop all JS polling before we kill the backend
+  if (mainWindow) {
+    mainWindow.destroy();
+    mainWindow = null;
+  }
   killBackend();
   if (frontendHttpsServer) {
     frontendHttpsServer.close();

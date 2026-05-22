@@ -7,6 +7,7 @@ from typing import List, Optional
 import os
 import base64
 import logging
+logger = logging.getLogger(__name__)
 from io import BytesIO
 from PIL import Image as PILImage
 import pandas as pd
@@ -85,11 +86,18 @@ def create_student(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    import traceback as _tb
+
     if current_user.role not in (UserRole.admin, UserRole.teacher):
+        logger.warning("[ADD STUDENT] Forbidden: user %s (%s) tried to create a student",
+                       current_user.id, current_user.role)
         raise HTTPException(status_code=403, detail="Only admins can create students here")
 
     current_count = db.query(Student).filter(Student.is_deleted == False).count()
     if not check_feature_limit("max_students", current_count):
+        logger.warning("[ADD STUDENT] Limit reached: current=%d, max_students=%s",
+                       current_count,
+                       __import__('app.core.features', fromlist=['get_feature_limit']).get_feature_limit("max_students"))
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Student limit reached. Upgrade your plan to add more students.",
@@ -99,6 +107,7 @@ def create_student(
         db.query(Student).filter(Student.student_code == payload.student_code).first()
     )
     if existing_code:
+        logger.warning("[ADD STUDENT] Duplicate code: %s", payload.student_code)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Student code '{payload.student_code}' is already registered",
@@ -107,23 +116,31 @@ def create_student(
     if payload.email:
         existing_email = db.query(Student).filter(Student.email == payload.email).first()
         if existing_email:
+            logger.warning("[ADD STUDENT] Duplicate email: %s", payload.email)
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Email '{payload.email}' is already registered",
             )
 
-    student = Student(
-        full_name=payload.full_name,
-        student_code=payload.student_code,
-        email=payload.email,
-        year=payload.year,
-        student_phone=payload.student_phone,
-        parent_phone=payload.parent_phone,
-    )
-    db.add(student)
-    db.commit()
-    db.refresh(student)
-    return student
+    try:
+        student = Student(
+            full_name=payload.full_name,
+            student_code=payload.student_code,
+            email=payload.email,
+            year=payload.year,
+            student_phone=payload.student_phone,
+            parent_phone=payload.parent_phone,
+        )
+        db.add(student)
+        db.commit()
+        db.refresh(student)
+        logger.info("[ADD STUDENT] Created student: %s (code=%s)", student.id, student.student_code)
+        return student
+    except Exception:
+        db.rollback()
+        logger.error("[ADD STUDENT] Unexpected error creating student (full_name=%s, code=%s):\n%s",
+                     payload.full_name, payload.student_code, _tb.format_exc())
+        raise
 
 
 # ══════════════════════════════════════════════════════════════

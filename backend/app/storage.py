@@ -6,12 +6,22 @@ from __future__ import annotations
 
 import logging
 import os
+import platform
 import tempfile
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
 _profiles_dir: Path | None = None
+
+
+def get_appdata_dir() -> Path:
+    """Return a persistent app data directory suitable for user-generated content."""
+    if platform.system() == "Windows":
+        base = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
+    else:
+        base = Path.home() / ".attendai"
+    return base / "AttendAI"
 
 
 def get_uploads_dir() -> Path:
@@ -30,15 +40,18 @@ def get_profiles_dir() -> Path:
     env = os.environ.get("UPLOAD_PROFILES_DIR", "").strip()
     candidates: list[Path] = []
     
-    # 1. Environment variable if set
+    # 1. Environment variable if set (highest priority)
     if env:
         candidates.append(Path(env).resolve())
     
-    # 2. Local uploads (might be read-only in production)
+    # 2. Persistent AppData directory (survives restarts, same pattern as database.py)
+    candidates.append(get_appdata_dir() / "uploads" / "profiles")
+    
+    # 3. Local uploads (might be read-only in production; resolves to _MEI* temp in PyInstaller)
     base_proj = Path(__file__).resolve().parent.parent
     candidates.append(base_proj / "uploads" / "profiles")
     
-    # 3. System temp directory (fallback for production read-only filesystems)
+    # 4. System temp directory (fallback for production read-only filesystems)
     candidates.append(Path(tempfile.gettempdir()).resolve() / "attendance_uploads" / "profiles")
 
     # In production environments (like Railway), we often MUST use /tmp

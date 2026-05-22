@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { useParams, Link, useSearchParams, useLocation } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import { getSession, exportSessionAttendance } from '../../api/sessions'
@@ -98,13 +98,16 @@ export default function SessionDetailsPage() {
     }
   }
 
-  const fetchSilent = async () => {
+  const fetchSilent = useCallback(async () => {
     if (!id || activeTab !== 'attendance') return
     try {
       const attRes = await getSessionAttendance(id)
       setRecords(attRes.data)
-    } catch { /* silent fail */ }
-  }
+      return true
+    } catch {
+      return false
+    }
+  }, [id, activeTab])
 
   const refreshQR = async () => {
     if (!id) return
@@ -120,11 +123,24 @@ export default function SessionDetailsPage() {
 
   useEffect(() => { fetchAll() }, [id])
 
+  const _failCount = useRef(0)
+
   useEffect(() => {
     if (session?.status !== 'open') return
-    const interval = setInterval(fetchSilent, 5000)
+    _failCount.current = 0
+    const interval = setInterval(async () => {
+      const ok = await fetchSilent()
+      if (ok === false) {
+        _failCount.current++
+        if (_failCount.current >= 3) {
+          clearInterval(interval)
+        }
+      } else {
+        _failCount.current = 0
+      }
+    }, 5000)
     return () => clearInterval(interval)
-  }, [id, session?.status, activeTab])
+  }, [session?.status, activeTab, fetchSilent])
 
   const handleExport = async () => {
     if (!id || !session) return

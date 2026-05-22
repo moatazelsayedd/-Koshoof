@@ -22,3 +22,6 @@ from app.models.quiz              import Quiz, QuizImportSession, QuizParticipan
 from app.models.fee               import Fee
 from app.models.telegram_config   import TelegramConfig
 from app.models.telegram_link     import TelegramLink, TelegramLinkRole
+
+# Seed tracking
+from app.models.seed_version      import SeedVersion

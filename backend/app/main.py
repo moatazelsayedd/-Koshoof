@@ -57,31 +57,119 @@ async def lifespan(app: FastAPI):
         ensure_sqlite_columns(engine)
         logger.info("[OK] Database tables verified/created")
 
-        # ── Auto-seed default admin on first run ──────────────
+        # ── Auto-seed essential data on first run ──────────────
         from app.database import SessionLocal
         from app.models.user import User, UserRole
+        from app.models.course import Course
+        from app.models.course_assignment import CourseAssignment
+        from app.models.seed_version import SeedVersion
         from app.core.security import hash_password
         import os as _os
+        import traceback as _tb
+
         _admin_pw = _os.environ.get("DEFAULT_ADMIN_PASSWORD", "admin123")
         db = SessionLocal()
         try:
-            admin = db.query(User).filter(User.email == "admin@admin.com").first()
-            if not admin:
-                admin = User(
-                    full_name="System Admin",
-                    email="admin@admin.com",
-                    hashed_password=hash_password(_admin_pw),
-                    role=UserRole.admin,
-                    is_active=True
-                )
-                db.add(admin)
-                db.commit()
-                logger.info("[OK] Default admin created — set DEFAULT_ADMIN_PASSWORD env var to change password")
-            else:
-                logger.info("[OK] Admin user already exists, skipping seed")
+            # ── Step 0: Create SeedVersion table ──────────────
+            from app.database import Base as _Base
+            _Base.metadata.create_all(bind=engine)
+
+            # Check which seed steps have already run
+            seeded_steps = {row.step for row in db.query(SeedVersion.step).all()}
+
+            def _is_seeded(step: str) -> bool:
+                return step in seeded_steps
+
+            def _mark_seeded(step: str) -> None:
+                if step not in seeded_steps:
+                    db.add(SeedVersion(step=step))
+                    seeded_steps.add(step)
+                    db.flush()
+                    logger.info("[SEED] Completed step: %s", step)
+
+            # ── Step 1: Admin user ────────────────────────────
+            if not _is_seeded("admin"):
+                admin = db.query(User).filter(User.email == "admin@admin.com").first()
+                if not admin:
+                    admin = User(
+                        full_name="System Admin",
+                        email="admin@admin.com",
+                        hashed_password=hash_password(_admin_pw),
+                        role=UserRole.admin,
+                        is_active=True
+                    )
+                    db.add(admin)
+                    db.flush()
+                    logger.info("[SEED] Created default admin (email=admin@admin.com)")
+                _mark_seeded("admin")
+
+            # ── Step 2: Default teacher ───────────────────────
+            if not _is_seeded("teacher"):
+                teacher = db.query(User).filter(User.email == "teacher@teacher.com").first()
+                if not teacher:
+                    teacher = User(
+                        full_name="Dr. Mohamed Ahmed",
+                        email="teacher@teacher.com",
+                        hashed_password=hash_password(_admin_pw),
+                        role=UserRole.teacher,
+                        is_active=True
+                    )
+                    db.add(teacher)
+                    db.flush()
+                    logger.info("[SEED] Created default teacher (email=teacher@teacher.com)")
+                _mark_seeded("teacher")
+
+            # ── Step 3: Default TA ────────────────────────────
+            if not _is_seeded("ta"):
+                ta = db.query(User).filter(User.email == "ta@fci.tanta.edu.eg").first()
+                if not ta:
+                    ta = User(
+                        full_name="TA Ali",
+                        email="ta@fci.tanta.edu.eg",
+                        hashed_password=hash_password(_admin_pw),
+                        role=UserRole.ta,
+                        is_active=True
+                    )
+                    db.add(ta)
+                    db.flush()
+                    logger.info("[SEED] Created default TA (email=ta@fci.tanta.edu.eg)")
+                _mark_seeded("ta")
+
+            # ── Step 4: Default course ────────────────────────
+            if not _is_seeded("course_cs101"):
+                course = db.query(Course).filter(Course.code == "CS101").first()
+                if not course:
+                    course = Course(
+                        name="Introduction to Programming",
+                        code="CS101",
+                        semester="Fall",
+                        year=2026
+                    )
+                    db.add(course)
+                    db.flush()
+                    logger.info("[SEED] Created default course (CS101)")
+                _mark_seeded("course_cs101")
+
+            # ── Step 5: Assign teacher to course ──────────────
+            if not _is_seeded("assignment_cs101"):
+                teacher = db.query(User).filter(User.email == "teacher@teacher.com").first()
+                course = db.query(Course).filter(Course.code == "CS101").first()
+                if teacher and course:
+                    existing = db.query(CourseAssignment).filter(
+                        CourseAssignment.user_id == teacher.id,
+                        CourseAssignment.course_id == course.id
+                    ).first()
+                    if not existing:
+                        db.add(CourseAssignment(user_id=teacher.id, course_id=course.id))
+                        db.flush()
+                        logger.info("[SEED] Assigned teacher to CS101")
+                _mark_seeded("assignment_cs101")
+
+            db.commit()
+            logger.info("[OK] Auto-seed completed — seeded steps: %s", sorted(seeded_steps))
         except Exception as seed_err:
             db.rollback()
-            logger.warning(f"[WARN] Auto-seed skipped: {seed_err}")
+            logger.warning("[WARN] Auto-seed failed: %s\n%s", seed_err, _tb.format_exc())
         finally:
             db.close()
 

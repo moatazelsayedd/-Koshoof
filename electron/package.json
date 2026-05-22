@@ -1,0 +1,55 @@
+{
+  "name": "attendai-desktop",
+  "version": "1.0.0",
+  "description": "AttendAI Desktop Application",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev"
+  },
+  "dependencies": {
+    "electron-store": "^8.2.0",
+    "get-port": "^7.1.0"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.0.0"
+  },
+  "build": {
+    "appId": "com.attendai.desktop",
+    "productName": "AttendAI",
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.png",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "files": [
+      "main.js",
+      "updater.js",
+      "preload.js",
+      "activation.html",
+      "activation-preload.js",
+      "assets/**",
+      "certs/**"
+    ],
+    "extraResources": [
+      {
+        "from": "../backend/dist/attendai_backend.exe",
+        "to": "backend/attendai_backend.exe"
+      },
+      {
+        "from": "../frontend/dist",
+        "to": "frontend/dist",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ]
+  }
+}

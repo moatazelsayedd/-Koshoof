@@ -1,0 +1,48 @@
+# Build requirements
+wheel==0.43.0
+
+# Web framework
+fastapi==0.111.0
+uvicorn[standard]==0.29.0
+
+# Database
+sqlalchemy==2.0.30
+alembic==1.13.1
+
+
+# Auth
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+python-multipart==0.0.9
+
+# Validation
+pydantic==2.7.1
+pydantic-settings==2.2.1
+
+# Excel import and export
+pandas==2.2.2
+openpyxl==3.1.2
+
+# Dev utilities
+python-dotenv==1.0.1
+
+# Email notifications (Resend.com)
+resend==2.26.0
+
+# Email templates
+Jinja2==3.1.4
+
+# Background job scheduling
+APScheduler==3.10.4
+
+# Rate limiting (RFID endpoints)
+slowapi==0.1.9
+
+# Production Scaling
+
+
+Pillow==10.3.0
+httpx==0.27.0
+
+# Telegram bot (async polling — phone-contact verification flow)
+python-telegram-bot[job-queue]==21.3

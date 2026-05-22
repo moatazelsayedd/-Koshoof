@@ -1,0 +1,2 @@
+# Linux deploy (Railway): CRLF in shell scripts breaks `sh start_railway.sh`
+*.sh text eol=lf

@@ -1,0 +1,99 @@
+# ── Environment & Secrets ────────────────────────────────────
+.env
+.env.*
+!.env.example
+backend/.env
+frontend/.env
+*.key
+*.pem
+
+# ── Python ───────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+.venv/
+venv/
+ENV/
+env/
+*.egg-info/
+.eggs/
+dist/
+*.egg
+build/
+
+# ── Node ─────────────────────────────────────────────────────
+node_modules/
+.npm/
+npm-debug.log*
+frontend/dist/
+frontend/dev-dist/
+frontend/.certs/
+electron/dist/
+electron/certs/
+electron/node_modules/
+
+# ── Database ─────────────────────────────────────────────────
+*.db
+*.sqlite
+*.sqlite3
+
+# ── Logs ─────────────────────────────────────────────────────
+logs
+*.log
+backend/exe_stderr.txt
+backend/exe_stdout.txt
+backend/pyarmor.bug.log
+
+# ── Runtime Uploads & User Data ──────────────────────────────
+backend/uploads/
+backend/uploaded_files/
+
+# ── OS Files ─────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+.Directory
+*.swp
+*.swo
+*~
+
+# ── Testing ──────────────────────────────────────────────────
+.pytest_cache/
+coverage.xml
+htmlcov/
+.coverage
+.mypy_cache/
+.ruff_cache/
+
+# ── IDE / Editor ─────────────────────────────────────────────
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+.project
+.classpath
+.settings/
+
+# ── PyInstaller ──────────────────────────────────────────────
+backend/dist/attendai_backend.exe
+backend/build/
+backend/*.spec
+
+# ── Electron Builder ─────────────────────────────────────────
+*.blockmap
+*.asar
+
+# ── Temp / Scratch ───────────────────────────────────────────
+tmp/
+scratch/
+mnt/
+frontend-rebuild-pack/
+clean_fonts.py
+
+# ── Git / Archive ────────────────────────────────────────────
+*.zip
+*.tar
+*.gz
+*.rar
+*.7z

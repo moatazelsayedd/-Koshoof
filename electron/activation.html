@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AttendAI — تفعيل البرنامج</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* 🎨 لوحة الألوان والتوكنز الرسمية للمشروع بناءً على دليل التصميم */
+    :root {
+      --color-bg: #FFFFFF;
+      --color-surface: #F8F9FA;
+      --color-surface-2: #F1F5F9;
+      --color-border: #E5E7EB;
+      --color-text: #111827;
+      --color-text-muted: #6B7280;
+      
+      --accent-50: #F0FDF4;
+      --accent-100: #DCFCE7;
+      --accent-200: #BBF7D0;
+      --accent-500: #22C55E; /* اللون الأساسي للهوية */
+      --accent-600: #16A34A; /* حالة الحوام للأزرار */
+      --accent-700: #15803D;
+
+      --color-error: #EF4444;
+      --color-warning: #F59E0B;
+      --color-success: #22C55E;
+
+      --radius-md: 8px;
+      --radius-xl: 16px;
+      --radius-full: 9999px;
+
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.04), 0 4px 6px -2px rgba(0, 0, 0, 0.02);
+      --transition: 150ms ease;
+    }
+
+    * { 
+      margin: 0; 
+      padding: 0; 
+      box-sizing: border-box; 
+    }
+
+    body {
+      font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+      background-color: var(--color-surface);
+      color: var(--color-text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      padding: 20px;
+    }
+
+    /* كارد التفعيل الرئيسي المتوازن احترافياً */
+    .card {
+      position: relative;
+      background: var(--color-bg);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-xl);
+      padding: 40px 36px;
+      width: 440px;
+      max-width: 100%;
+      box-shadow: var(--shadow-lg);
+      animation: slideInUp 300ms ease-out;
+    }
+
+    /* الهيدر النظيف المعتمد على تباين النصوص الجريئة */
+    .logo-wrap {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .logo-title {
+      font-family: 'IBM Plex Sans Arabic', sans-serif;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--color-text);
+      letter-spacing: -0.5px;
+      line-height: 1.2;
+    }
+
+    .logo-sub {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--color-text-muted);
+      margin-top: 4px;
+    }
+
+    h2 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--color-text);
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    .description {
+      font-size: 13px;
+      color: var(--color-text-muted);
+      line-height: 1.6;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    /* رابط الدعم الفني المباشر للواتساب */
+    .whatsapp-link {
+      color: var(--accent-500);
+      text-decoration: none;
+      font-weight: 600;
+      border-bottom: 1px dashed var(--accent-500);
+      transition: var(--transition);
+      padding-bottom: 1px;
+    }
+
+    .whatsapp-link:hover {
+      color: var(--accent-600);
+      border-bottom-style: solid;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-text-muted);
+      margin-bottom: 6px;
+    }
+
+    /* حاوية معرّف الجهاز */
+    .device-box {
+      background: var(--color-surface-2);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .device-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--color-text-muted);
+      letter-spacing: 0.5px;
+    }
+
+    .device-id {
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-text);
+      direction: ltr;
+      text-align: left;
+      word-break: break-all;
+    }
+
+    /* حقول الإدخال */
+    .form-input {
+      width: 100%;
+      padding: 12px 16px;
+      background: var(--color-bg);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      color: var(--color-text);
+      font-size: 15px;
+      font-family: 'Courier New', monospace;
+      letter-spacing: 2px;
+      text-align: center;
+      transition: var(--transition);
+      outline: none;
+      direction: ltr;
+    }
+
+    .form-input::placeholder {
+      color: var(--color-text-muted);
+      letter-spacing: 0px;
+      font-family: 'IBM Plex Sans Arabic', sans-serif;
+      font-size: 13.5px;
+    }
+
+    .form-input:focus {
+      border-color: var(--accent-500);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.12);
+    }
+
+    .form-input.error {
+      border-color: var(--color-error);
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.06);
+    }
+
+    /* 🟢 الزر الرئيسي - تم تطبيق خط الهوية عليه بشكل صارم ومباشر */
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      background: var(--accent-500);
+      border: none;
+      border-radius: var(--radius-md);
+      color: #FFFFFF;
+      font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; /* خط الهوية الرسمي */
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      margin-top: 4px;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-600);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.995);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* صناديق استجابة النظام */
+    .status {
+      margin-top: 16px;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      font-size: 12.5px;
+      line-height: 1.5;
+      display: none;
+      text-align: right;
+    }
+
+    .status.error {
+      display: block;
+      background: rgba(239, 68, 68, 0.04);
+      border: 1px solid rgba(239, 68, 68, 0.12);
+      border-inline-start: 4px solid var(--color-error);
+      color: var(--color-error);
+    }
+
+    .status.success {
+      display: block;
+      background: var(--accent-50);
+      border: 1px solid rgba(34, 197, 94, 0.12);
+      border-inline-start: 4px solid var(--accent-500);
+      color: var(--accent-700);
+    }
+
+    /* مؤشر التحميل */
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #FFFFFF;
+      border-radius: var(--radius-full);
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    @keyframes spin { 
+      to { transform: rotate(360deg); } 
+    }
+
+    @keyframes slideInUp {
+      from { transform: translateY(12px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo-wrap">
+      <h1 class="logo-title">AttendAI</h1>
+      <p class="logo-sub">نظام حضور الطلاب الذكي</p>
+    </div>
+
+    <h2>تفعيل البرنامج</h2>
+    <p class="description">
+      أدخل كود التفعيل الخاص بك لبدء استخدام البرنامج.<br />
+      إذا لم يكن لديك كود، تواصل مع <a href="https://wa.me/201147720515" target="_blank" class="whatsapp-link">الدعم الفني</a>.
+    </p>
+
+    <div class="form-group">
+      <span class="form-label">معرّف الجهاز</span>
+      <div class="device-box">
+        <span class="device-label">DEVICE ID</span>
+        <span class="device-id" id="deviceIdDisplay">جاري التحميل...</span>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="codeInput">كود التفعيل</label>
+      <input
+        id="codeInput"
+        class="form-input"
+        type="text"
+        placeholder="XXXX-XXXX-XXXX-XXXX"
+        maxlength="24"
+        autocomplete="off"
+        spellcheck="false"
+      />
+    </div>
+
+    <button id="activateBtn" class="btn-primary" onclick="handleActivate()">
+      تفعيل البرنامج
+    </button>
+
+    <div class="status" id="statusBox"></div>
+  </div>
+
+  <script>
+    let deviceId = '';
+
+    // التحميل الأولي لمعرف الجهاز عند بدء التشغيل
+    window.activationAPI.getDeviceId().then((id) => {
+      deviceId = id;
+      document.getElementById('deviceIdDisplay').textContent = id;
+    });
+
+    // ملاحظة: تم التخلص من سطر جلب الإصدار لمنع أي تعارض برمي بعد إزالة الـ Footer
+
+    // تنسيق كود التفعيل تلقائياً وإضافة الفواصل
+    const codeInput = document.getElementById('codeInput');
+    codeInput.addEventListener('input', () => {
+      let v = codeInput.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+      let formatted = v.match(/.{1,4}/g)?.join('-') || v;
+      codeInput.value = formatted.slice(0, 19);
+      codeInput.classList.remove('error');
+      setStatus('');
+    });
+
+    codeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleActivate();
+    });
+
+    function setStatus(msg, type = '') {
+      const box = document.getElementById('statusBox');
+      box.textContent = msg;
+      box.className = 'status' + (type ? ' ' + type : '');
+    }
+
+    // طلب التفعيل والربط مع خادم الترخيص
+    async function handleActivate() {
+      const btn = document.getElementById('activateBtn');
+      const rawCode = codeInput.value.trim();
+
+      if (!rawCode) {
+        codeInput.classList.add('error');
+        setStatus('⚠️ يرجى إدخال كود التفعيل أولاً.', 'error');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = 'جاري التحقق... <span class="spinner"></span>';
+      setStatus('');
+      codeInput.classList.remove('error');
+
+      try {
+        const result = await window.activationAPI.activate(rawCode);
+
+        if (result.success) {
+          setStatus('✅ تم التفعيل بنجاح! جاري تشغيل البرنامج...', 'success');
+          btn.innerHTML = '✅ تم التفعيل';
+        } else {
+          throw new Error(result.error || 'فشل التفعيل');
+        }
+      } catch (err) {
+        codeInput.classList.add('error');
+        setStatus(`❌ ${err.message || 'خطأ في الاتصال بخادم الترخيص. تحقق من اتصالك بالإنترنت.'}`, 'error');
+        btn.disabled = false;
+        btn.innerHTML = 'إعادة المحاولة';
+      }
+    }
+  </script>
+</body>
+</html>

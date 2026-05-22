@@ -1,0 +1,2 @@
+# Monorepo: install full backend stack (Railway/Nixpacks when root = repo).
+-r backend/requirements.txt

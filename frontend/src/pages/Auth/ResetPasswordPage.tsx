@@ -71,15 +71,6 @@ export default function ResetPasswordPage() {
     <div className="login-shell" dir="rtl">
       <div className="login-panel-left">
         <div style={{ position: 'relative', textAlign: 'center' }}>
-          <div style={{
-            width: 64, height: 64, borderRadius: '50%',
-            background: 'rgba(255,255,255,0.2)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            margin: '0 auto 1.5rem',
-            fontSize: '2rem',
-          }}>
-            🔐
-          </div>
           <h1 style={{ fontSize: 'clamp(1.5rem, 3vw, 2rem)', fontWeight: 700, marginBottom: '0.75rem' }}>
             تعيين كلمة المرور
           </h1>
@@ -107,8 +98,8 @@ export default function ResetPasswordPage() {
               color: '#065F46',
               textAlign: 'center'
             }}>
-              <div style={{ fontSize: '2rem', marginBottom: '1rem' }}>✅</div>
-              <p>تم تغيير كلمة المرور بنجاح! جارٍ تحويلك لصفحة الدخول...</p>
+              <p style={{ fontSize: '1.1rem', fontWeight: 500 }}>تم تغيير كلمة المرور بنجاح</p>
+              <p style={{ marginTop: '0.5rem', opacity: 0.8 }}>جارٍ تحويلك لصفحة الدخول...</p>
             </div>
           ) : (
             <form onSubmit={submit} className="form-grid">

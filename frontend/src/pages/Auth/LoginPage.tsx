@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate, Link, Navigate } from 'react-router-dom'
+import { Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useLang } from '../../context/LangContext'
 import { client } from '../../api/client'
@@ -12,10 +13,10 @@ export default function LoginPage() {
 
   const [email, setEmail]       = useState('')
   const [password, setPassword] = useState('')
+  const [showPw, setShowPw]     = useState(false)
   const [loading, setLoading]   = useState(false)
   const [error, setError]       = useState('')
 
-  // Already logged in → redirect
   if (isAuthenticated) {
     return <Navigate to={isStaff ? '/dashboard' : '/student-portal'} replace />
   }
@@ -32,130 +33,125 @@ export default function LoginPage() {
       login(data.access_token, data.refresh_token, data.user)
       navigate(data.user.role === 'student' ? '/student-portal' : '/dashboard', { replace: true })
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'بيانات الدخول غير صحيحة')
+      setError(err.response?.data?.detail || (isAr ? 'بيانات الدخول غير صحيحة' : 'Invalid credentials'))
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="login-shell" dir="rtl">
-      {/* Left branding panel */}
-      <div className="login-panel-left">
-        <div style={{ position: 'relative', textAlign: 'center' }}>
-          <div style={{
-            width: 64, height: 64, borderRadius: '50%',
-            background: 'rgba(255,255,255,0.2)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            margin: '0 auto 1.5rem',
-            fontSize: '2rem',
-          }}>
-            📋
-          </div>
-          <h1 style={{ fontSize: 'clamp(1.5rem, 3vw, 2rem)', fontWeight: 700, marginBottom: '0.75rem' }}>
-            نظام الحضور
-          </h1>
-          <p style={{ fontSize: 'var(--font-sm)', opacity: 0.85, lineHeight: 1.7 }}>
-            نظام إدارة حضور الطلاب<br />للمعلم الخاص
-          </p>
-
-          <div style={{ marginTop: '3rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            {['📊 تتبع الحضور لحظةً بلحظة', '💳 إدارة الرسوم والدرجات', '📱 إشعارات تيليجرام فورية'].map(f => (
-              <div key={f} style={{
-                background: 'rgba(255,255,255,0.12)',
-                borderRadius: 'var(--radius-md)',
-                padding: '0.6rem 1rem',
-                fontSize: 'var(--font-sm)',
-                textAlign: 'start',
-              }}>
-                {f}
-              </div>
-            ))}
-          </div>
+    <div className="auth-shell" dir="rtl">
+      <div className="auth-card">
+        <div className="auth-logo">
+          <div className="auth-logo-dot" />
+          <span className="auth-logo-text">كُشُوف || Koshoof</span>
         </div>
-      </div>
 
-      {/* Right login form */}
-      <div className="login-panel-right">
-        <div className="login-form-card">
-          <h2 style={{ fontSize: 'var(--font-2xl)', fontWeight: 700, marginBottom: '0.5rem' }}>
-            تسجيل الدخول
-          </h2>
-          <p className="text-muted text-sm" style={{ marginBottom: 'var(--gap-lg)' }}>
-            أدخل بيانات حسابك للمتابعة
-          </p>
+        <h2>{isAr ? 'تسجيل الدخول' : 'Sign In'}</h2>
+        <p className="auth-sub">
+          {isAr ? 'أدخل بيانات حسابك للمتابعة' : 'Enter your credentials to continue'}
+        </p>
 
-          <form onSubmit={submit} className="form-grid">
-            <div className="form-group">
-              <label className="form-label" htmlFor="email">
-                {isAr ? 'البريد أو الهاتف' : 'Email or Phone'}
-              </label>
-              <input
-                id="email"
-                className="form-input"
-                type="text"
-                autoComplete="username"
-                required
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                placeholder={isAr ? 'البريد الإلكتروني أو رقم الهاتف' : 'email@example.com or 010...'}
-              />
-            </div>
+        <form onSubmit={submit}>
+          <div className="form-group">
+            <label className="form-label" htmlFor="email">
+              {isAr ? 'البريد أو الهاتف' : 'Email or Phone'}
+            </label>
+            <input
+              id="email"
+              className="form-input"
+              type="text"
+              autoComplete="username"
+              required
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              placeholder={isAr ? 'البريد الإلكتروني أو رقم الهاتف' : 'email@example.com or 010...'}
+            />
+          </div>
 
-            <div className="form-group">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-                <label className="form-label" htmlFor="password" style={{ marginBottom: 0 }}>
-                  {isAr ? 'كلمة المرور' : 'Password'}
-                </label>
-                <Link to="/forgot-password" tabIndex={-1} className="text-primary text-sm" style={{ textDecoration: 'none', fontWeight: 500 }}>
-                  {isAr ? 'هل نسيت كلمة المرور؟' : 'Forgot password?'}
-                </Link>
-              </div>
+          <div className="form-group">
+            <label className="form-label" htmlFor="password">
+              {isAr ? 'كلمة المرور' : 'Password'}
+            </label>
+            <div style={{ position: 'relative', direction: 'rtl' }}>
               <input
                 id="password"
                 className="form-input"
-                type="password"
+                type={showPw ? 'text' : 'password'}
                 autoComplete="current-password"
                 required
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 placeholder="••••••••"
+                style={{
+                  width: '100%',
+                  paddingRight: '16px',
+                  paddingLeft: '44px',
+                  textAlign: 'right',
+                }}
               />
+              <button
+                type="button"
+                onClick={() => setShowPw(p => !p)}
+                tabIndex={-1}
+                aria-label={showPw ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                style={{
+                  position: 'absolute',
+                  left: '12px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  padding: 0,
+                  color: '#9ca3af',
+                }}
+              >
+                {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
             </div>
+          </div>
 
-            {error && (
-              <div style={{
-                background: '#FEF2F2',
-                border: '1px solid #FECACA',
-                borderRadius: 'var(--radius-md)',
-                padding: '0.75rem',
-                color: 'var(--color-error)',
-                fontSize: 'var(--font-sm)',
-              }}>
-                {error}
-              </div>
-            )}
+          <div style={{ textAlign: 'end', marginTop: '-0.5rem', marginBottom: 'var(--gap-md)' }}>
+            <Link to="/forgot-password" className="text-primary text-sm" style={{ textDecoration: 'none', fontWeight: 500 }}>
+              {isAr ? 'هل نسيت كلمة المرور؟' : 'Forgot password?'}
+            </Link>
+          </div>
 
-            <button
-              type="submit"
-              className="btn btn-primary btn-full"
-              disabled={loading}
-              style={{ padding: '0.75rem' }}
-            >
-              {loading ? (
-                <><div className="spinner" style={{ width: 18, height: 18, borderWidth: 2 }} /> {isAr ? 'جارٍ الدخول…' : 'Signing in...'}</>
-              ) : (isAr ? 'دخول' : 'Sign In')}
-            </button>
-
-            <div style={{ textAlign: 'center', marginTop: 'var(--gap-md)' }}>
-              <Link to="/activate" className="text-primary text-sm" style={{ textDecoration: 'none', fontWeight: 500 }}>
-                {isAr ? 'أول مرة؟ نشط حسابك من هنا' : 'First time? Activate here'}
-              </Link>
+          {error && (
+            <div className="form-error" style={{ marginBottom: 'var(--gap-sm)', textAlign: 'start' }}>
+              {error}
             </div>
-          </form>
-        </div>
+          )}
+
+          <button
+            type="submit"
+            className="btn btn-primary btn-full"
+            disabled={loading}
+            style={{ padding: '0.75rem' }}
+          >
+            {loading ? (
+              <><div className="spinner" style={{ width: 18, height: 18, borderWidth: 2 }} /> {isAr ? 'جارٍ الدخول…' : 'Signing in...'}</>
+            ) : (isAr ? 'دخول' : 'Sign In')}
+          </button>
+
+          <div className="auth-divider" />
+
+          <div style={{ textAlign: 'center' }}>
+            <Link to="/activate" className="text-primary text-sm" style={{ textDecoration: 'none', fontWeight: 500 }}>
+              {isAr ? 'أول مرة؟ نشط حسابك من هنا' : 'First time? Activate here'}
+            </Link>
+          </div>
+
+          <div style={{ textAlign: 'center' }}>
+            <Link to="/" className="auth-back">
+              ← {isAr ? 'العودة للرئيسية' : 'Back to home'}
+            </Link>
+          </div>
+        </form>
       </div>
     </div>
   )
 }
-

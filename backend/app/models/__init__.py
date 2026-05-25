@@ -16,6 +16,9 @@ from app.models.appeal            import Appeal, AppealStatus
 from app.models.qr_token          import QRToken
 from app.models.refresh_token     import RefreshToken
 
+# Group enrollment
+from app.models.group             import Group, StudentGroupEnrollment
+
 # New models added in this rebuild
 from app.models.grade             import Grade, GradeType
 from app.models.quiz              import Quiz, QuizImportSession, QuizParticipant, QuizParticipantStatus

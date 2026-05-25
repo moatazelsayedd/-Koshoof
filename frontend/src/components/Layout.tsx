@@ -4,8 +4,9 @@ import { useAuth } from '../context/AuthContext'
 import { isFeatureEnabled } from '../utils/features'
 import {
   LayoutDashboard, Users, BookOpen, CalendarCheck,
-  ClipboardList, MessageSquare, BarChart2, CreditCard,
-  Send, User, Settings, LogOut, Menu, X, ChevronLeft
+  ClipboardList, MessageSquare, BarChart2, FileQuestion, CreditCard,
+  Send, User, Settings, LogOut, Menu, X, ChevronLeft,
+  PenTool, TrendingUp,
 } from 'lucide-react'
 
 interface NavItem {
@@ -19,15 +20,18 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { to: '/dashboard', label: 'لوحة التحكم', icon: <LayoutDashboard size={18} /> },
   { to: '/students', label: 'الطلاب', icon: <Users size={18} /> },
+  { to: '/groups', label: 'المجموعات', icon: <Users size={18} /> },
   { to: '/courses', label: 'المواد', icon: <BookOpen size={18} /> },
   { to: '/sessions', label: 'الجلسات', icon: <CalendarCheck size={18} /> },
   { to: '/attendance', label: 'الحضور', icon: <ClipboardList size={18} /> },
   { to: '/appeals', label: 'التظلمات', icon: <MessageSquare size={18} />, featureKey: 'appeals' },
-  { to: '/exams', label: 'الاختبارات', icon: <BarChart2 size={18} />, featureKey: 'quizzes' },
+  { to: '/exams', label: 'الاختبارات', icon: <FileQuestion size={18} />, featureKey: 'quizzes' },
   { to: '/grades', label: 'إدخال الدرجات', icon: <BarChart2 size={18} />, featureKey: 'grades' },
   { to: '/fees', label: 'الرسوم', icon: <CreditCard size={18} />, featureKey: 'fees' },
+  { to: '/analytics', label: 'التحليلات', icon: <TrendingUp size={18} />, featureKey: 'fees' },
   { to: '/users', label: 'المستخدمون', icon: <Settings size={18} />, teacherOnly: true },
   { to: '/telegram', label: 'تيليجرام', icon: <Send size={18} />, teacherOnly: true, featureKey: 'telegram_bot' },
+  { to: '/manual-checkin', label: 'التسجيل اليدوي', icon: <PenTool size={18} />, featureKey: 'manual_checkin' },
 ]
 
 const STUDENT_NAV_ITEMS: NavItem[] = [
@@ -70,7 +74,7 @@ export default function Layout() {
         {!collapsed && <div className="sidebar-logo-dot" />}
         {!collapsed && (
           <div className="sidebar-logo-text">
-            <h1>نظام الحضور</h1>
+            <h1>كُشُوف</h1>
             <span>المعلم</span>
           </div>
         )}
@@ -102,7 +106,7 @@ export default function Layout() {
             onClick={() => setMobileOpen(false)}
           >
             {item.icon}
-            <span className="nav-label">{item.label}</span>
+            {!collapsed && <span className="nav-label">{item.label}</span>}
           </NavLink>
         ))}
 
@@ -116,7 +120,7 @@ export default function Layout() {
             onClick={() => setMobileOpen(false)}
           >
             <User size={18} />
-            <span className="nav-label">حسابي</span>
+            {!collapsed && <span className="nav-label">حسابي</span>}
           </NavLink>
         )}
       </nav>
@@ -129,18 +133,15 @@ export default function Layout() {
               {user?.full_name}
             </p>
             <p style={{ fontSize: 'var(--font-xs)', color: 'var(--color-text-muted)' }}>
-              {user?.role === 'admin' ? 'مدير النظام' : user?.role === 'teacher' ? 'دكتور' : user?.role === 'student' ? 'طالب' : 'مساعد مدرس'}
+              {user?.role === 'admin' ? 'مدير النظام' : user?.role === 'teacher' ? 'مدرس' : user?.role === 'student' ? 'طالب' : 'مساعد مدرس'}
             </p>
           </div>
         )}
         <button
           className="btn btn-ghost w-full"
           onClick={handleLogout}
-          style={{
-            justifyContent: collapsed ? 'center' : 'flex-start',
-            padding: collapsed ? '8px 0' : '0.5rem 1rem'
-          }}
           title={collapsed ? 'تسجيل الخروج' : undefined}
+          style={{ justifyContent: collapsed ? 'center' : 'flex-start' }}
         >
           <LogOut size={20} />
           {!collapsed && <span>تسجيل الخروج</span>}
@@ -177,7 +178,7 @@ export default function Layout() {
             {mobileOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
           <div className="sidebar-logo-dot" />
-          <span style={{ fontWeight: 700, fontSize: 'var(--font-sm)' }}>نظام الحضور</span>
+          <span style={{ fontWeight: 700, fontSize: 'var(--font-sm)' }}>كُشُوف</span>
         </header>
 
         {/* Page content */}

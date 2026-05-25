@@ -2,7 +2,6 @@ import { useEffect, useState, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { checkIn } from '../../api/attendance'
 import { useLang } from '../../context/LangContext'
-import { sounds } from '../../utils/sounds'
 import { captureBestPosition } from '../../utils/geolocation'
 
 type Status = 'idle' | 'success' | 'duplicate' | 'error' | 'warning'
@@ -111,11 +110,11 @@ export default function CheckInPage() {
 
     // Double-check: block submission if location not granted
     if (!locationGranted) {
-      sounds.error()
+      
       return
     }
 
-    sounds.click()
+    
     setLoading(true)
     try {
       // Security: Check for private/incognito mode
@@ -126,7 +125,7 @@ export default function CheckInPage() {
           'Check-in is not allowed in private/incognito mode. Please use a normal browser window.',
           'لا يمكن تسجيل الحضور في وضع التصفح الخفي. يرجى استخدام المتصفح العادي.'
         ))
-        sounds.error()
+        
         setLoading(false)
         return
       }
@@ -147,13 +146,13 @@ export default function CheckInPage() {
         setStatus('error'); setMessage(tr(
           'Attendance could not be recorded due to location verification failure. Please ensure you are physically present in the classroom.',
           'لم يتم تسجيل الحضور بسبب فشل التحقق من الموقع. يرجى التأكد من تواجدك الفعلي داخل قاعة الدراسة.'
-        )); sounds.error()
+        ))
       } else if (res.data.status === 'pending_verification') {
-        setStatus('warning'); setMessage(tr('Your attendance is pending instructor verification due to location concerns.', 'حضورك قيد المراجعة من قبل المحاضر بسبب مخاوف تتعلق بالموقع.')); sounds.error()
+        setStatus('warning'); setMessage(tr('Your attendance is pending instructor verification due to location concerns.', 'حضورك قيد المراجعة من قبل المحاضر بسبب مخاوف تتعلق بالموقع.'))
       } else if (res.data.result === 'duplicate') {
-        setStatus('duplicate'); setMessage(tr('Your attendance has already been recorded.', 'تم تسجيل حضورك مسبقًا')); sounds.error()
+        setStatus('duplicate'); setMessage(tr('Your attendance has already been recorded.', 'تم تسجيل حضورك مسبقًا'))
       } else {
-        setStatus('success'); setMessage(tr('Attendance recorded successfully.', 'تم تسجيل الحضور بنجاح')); sounds.success()
+        setStatus('success'); setMessage(tr('Attendance recorded successfully.', 'تم تسجيل الحضور بنجاح'))
       }
       if (res.data.recorded_at) setTimestamp(new Date(res.data.recorded_at).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US'))
     } catch (err: any) {
@@ -168,18 +167,18 @@ export default function CheckInPage() {
       }
 
       if (detail === 'هذا الجهاز سجّل حضوراً بالفعل في هذه الجلسة') finalMsg = 'لا يمكن تسجيل الحضور من نفس الجهاز مرة أخرى'
-      setStatus('error'); setMessage(finalMsg); sounds.error()
+      setStatus('error'); setMessage(finalMsg)
     } finally { setLoading(false) }
   }
 
-  const reset = () => { sounds.click(); setStatus('idle'); setCode(''); setMessage(''); setTimestamp('') }
+  const reset = () => { setStatus('idle'); setCode(''); setMessage(''); setTimestamp('') }
 
   const statusConfig = {
-    success: { icon: '✓', color: 'var(--c-green)', glow: 'rgba(0,166,0,0.12)', borderGlow: 'rgba(0,166,0,0.25)' },
-    duplicate: { icon: '◎', color: 'var(--c-purple)', glow: 'rgba(139,92,246,0.12)', borderGlow: 'rgba(139,92,246,0.25)' },
-    error: { icon: '✕', color: 'var(--c-red)', glow: 'rgba(239,68,68,0.12)', borderGlow: 'rgba(239,68,68,0.25)' },
-    warning: { icon: '⚠️', color: 'var(--c-gold)', glow: 'rgba(234,179,8,0.12)', borderGlow: 'rgba(234,179,8,0.25)' },
-    idle: { icon: '', color: '', glow: '', borderGlow: '' },
+    success: { color: 'var(--c-green)', glow: 'rgba(0,166,0,0.12)', borderGlow: 'rgba(0,166,0,0.25)' },
+    duplicate: { color: 'var(--c-purple)', glow: 'rgba(139,92,246,0.12)', borderGlow: 'rgba(139,92,246,0.25)' },
+    error: { color: 'var(--c-red)', glow: 'rgba(239,68,68,0.12)', borderGlow: 'rgba(239,68,68,0.25)' },
+    warning: { color: 'var(--c-gold)', glow: 'rgba(234,179,8,0.12)', borderGlow: 'rgba(234,179,8,0.25)' },
+    idle: { color: '', glow: '', borderGlow: '' },
   }
 
   // --- Blocked states: pending or denied ---
@@ -192,7 +191,7 @@ export default function CheckInPage() {
       <div style={{ position: 'relative', zIndex: 1, textAlign: 'center', padding: '24px 16px', width: '100%', maxWidth: 500 }}>
         {/* Brand */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
-          <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--color-text)' }}>نظام الحضور</div>
+          <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--color-text)' }}>كُشُوف</div>
         </div>
 
         {/* ===== LOCATION PENDING: Acquiring GPS ===== */}
@@ -208,11 +207,10 @@ export default function CheckInPage() {
           }}>
             <div style={{
               width: 64, height: 64, borderRadius: '50%', margin: '0 auto 24px',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 32, background: 'rgba(41,173,213,0.1)',
+              background: 'rgba(41,173,213,0.1)',
               border: '2px solid rgba(41,173,213,0.3)',
               animation: 'pulse 2s ease-in-out infinite',
-            }}>📍</div>
+            }} />
             <h2 style={{ fontSize: 20, fontWeight: 600, color: 'var(--color-text)', marginBottom: 12 }}>
               {tr('Acquiring Location...', 'جاري تحديد الموقع...')}
             </h2>
@@ -243,10 +241,9 @@ export default function CheckInPage() {
           <div className="auth-card " style={{ padding: '36px 24px', width: '100%', margin: '0 auto', background: 'rgba(239,68,68,0.05)', borderColor: 'rgba(239,68,68,0.2)' }}>
             <div style={{
               width: 64, height: 64, borderRadius: '50%', margin: '0 auto 20px',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 30, color: 'var(--c-red)', background: 'rgba(239,68,68,0.1)',
+              background: 'rgba(239,68,68,0.1)',
               border: '2px solid rgba(239,68,68,0.2)',
-            }}>🚫</div>
+            }} />
             <h2 style={{ fontSize: 20, fontWeight: 600, color: 'var(--color-error)', marginBottom: 12 }}>
               {tr('Location Access Required', 'الوصول للموقع مطلوب')}
             </h2>
@@ -274,7 +271,7 @@ export default function CheckInPage() {
                     marginTop: 12, paddingTop: 12, borderTop: '1px solid rgba(234,179,8,0.15)',
                     fontSize: 12, opacity: 0.9,
                   }}>
-                    <strong>⚠️ {tr('HTTPS Required:', 'مطلوب HTTPS:')}</strong>{' '}
+                    <strong>{tr('HTTPS Required:', 'مطلوب HTTPS:')}</strong>{' '}
                     {tr(
                       'Mobile browsers block GPS over insecure (HTTP) connections. This page must be served over HTTPS for location to work.',
                       'المتصفحات المحمولة تمنع GPS عبر اتصالات HTTP غير الآمنة. يجب تقديم هذه الصفحة عبر HTTPS حتى يعمل الموقع.'
@@ -293,10 +290,10 @@ export default function CheckInPage() {
                 lineHeight: 1.8,
               }}>
                 <strong style={{ display: 'block', marginBottom: 8, color: 'var(--c-cyan)' }}>
-                  {tr('💡 If the popup doesn\'t appear:', '💡 إذا لم يظهر الطلب:')}
+                  {tr('If the popup doesn\'t appear:', 'إذا لم يظهر الطلب:')}
                 </strong>
                 <div>{tr('1. Open your phone Settings → Privacy → Location Services → ensure ON', '1. افتح إعدادات هاتفك ← الخصوصية ← خدمات الموقع ← تأكد أنها مفعلة')}</div>
-                <div>{tr('2. In your browser, tap the 🔒 icon in the address bar', '2. في المتصفح، اضغط على أيقونة 🔒 في شريط العناوين')}</div>
+                <div>{tr('2. In your browser, tap the lock icon in the address bar', '2. في المتصفح، اضغط على أيقونة القفل في شريط العناوين')}</div>
                 <div>{tr('3. Find "Location" and set it to "Allow"', '3. ابحث عن "الموقع" واضبطه على "سماح"')}</div>
                 <div>{tr('4. Refresh this page and try again', '4. أعد تحميل هذه الصفحة وحاول مرة أخرى')}</div>
               </div>
@@ -319,7 +316,7 @@ export default function CheckInPage() {
                   {tr('Requesting...', 'جاري الطلب...')}
                 </>
               ) : (
-                <>📍 {tr('Request Location Again', 'طلب الموقع مرة أخرى')}</>
+                <>{tr('Request Location Again', 'طلب الموقع مرة أخرى')}</>
               )}
             </button>
 
@@ -354,7 +351,7 @@ export default function CheckInPage() {
               fontSize: 12, fontWeight: 500, color: 'var(--c-green)',
               background: 'rgba(0,166,0,0.08)', border: '1px solid rgba(0,166,0,0.15)',
             }}>
-              {tr('✓ Location Verified', '✓ تم التحقق من الموقع')}
+              {tr('Location Verified', 'تم التحقق من الموقع')}
             </div>
 
             <h2 style={{ fontSize: 20, fontWeight: 600, color: 'var(--color-text)', marginBottom: 28, textAlign: 'center' }}>
@@ -441,10 +438,8 @@ export default function CheckInPage() {
           }}>
             <div style={{
               width: 72, height: 72, borderRadius: '50%', margin: '0 auto 24px',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 32, fontWeight: 700, color: statusConfig[status].color,
               background: statusConfig[status].glow, border: `2px solid ${statusConfig[status].borderGlow}`,
-            }}>{statusConfig[status].icon}</div>
+            }} />
             <h2 style={{ fontSize: 28, fontWeight: 700, color: status === 'error' ? 'var(--color-error)' : 'var(--color-text)', marginBottom: 16, textAlign: 'center' }}>
               {status === 'success' ? tr('Success!', 'نجاح!') : status === 'warning' ? tr('Pending', 'قيد الانتظار') : status === 'duplicate' ? tr('Already Recorded', 'تم التسجيل مسبقاً') : tr('Error', 'خطأ')}
             </h2>

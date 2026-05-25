@@ -17,7 +17,7 @@ export let MEDIA_BASE_URL = '';
 export function isCheckinPublicPage(): boolean {
   if (typeof window === 'undefined') return false;
   const path = `${window.location.pathname}${window.location.hash}${window.location.search}`;
-  return /checkin/i.test(path);
+  return /\/checkin(\/|\?|#|$)/i.test(path);
 }
 
 // Check if running inside Electron

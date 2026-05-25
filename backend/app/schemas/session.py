@@ -13,6 +13,7 @@ class SessionBase(BaseModel):
 
 
 class SessionCreate(SessionBase):
+    group_id:                Optional[UUID] = None
     expected_latitude:      Optional[float] = None
     expected_longitude:     Optional[float] = None
     location_anchor_accuracy_meters: Optional[float] = Field(None, ge=0, le=2000)
@@ -43,6 +44,7 @@ class SessionOut(SessionBase):
     status:     SessionStatus
     opened_at:  datetime
     closed_at:  Optional[datetime]       = None
+    group_id:               Optional[UUID]  = None
     expected_latitude:      Optional[float] = None
     expected_longitude:     Optional[float] = None
     location_anchor_accuracy_meters: Optional[float] = None

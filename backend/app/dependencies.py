@@ -73,7 +73,7 @@ def require_teacher_user(current_user: User = Depends(get_current_user)) -> User
     return current_user
 
 
-# ── Feature dependencies (license-controlled via attendai_features.json) ─────
+# ── Feature dependencies (license-controlled via koshoof_features.json) ──────
 
 from app.features import is_feature_enabled
 

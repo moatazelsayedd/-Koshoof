@@ -5,7 +5,6 @@ import { client } from '../../api/client'
 import { getStudents } from '../../api/students'
 import { useLang } from '../../context/LangContext'
 import { formatNumber } from '../../utils/format'
-import { sounds } from '../../utils/sounds'
 import Select from '../../components/ui/Select'
 import { useAuth } from '../../context/AuthContext'
 import type { Course, Student, User } from '../../types'
@@ -66,8 +65,8 @@ export default function CoursesPage() {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault(); setError(''); setSaving(true)
-    try { await createCourse(form as any); setForm({ name: '', code: '', semester: '', year: new Date().getFullYear() }); setShowForm(false); sounds.success(); refresh() }
-    catch (err: unknown) { setError(te((err as any)?.response?.data?.detail || '')); sounds.error() }
+    try { await createCourse(form as any); setForm({ name: '', code: '', semester: '', year: new Date().getFullYear() }); setShowForm(false); refresh() }
+    catch (err: unknown) { setError(te((err as any)?.response?.data?.detail || '')) }
     finally { setSaving(false) }
   }
 
@@ -75,15 +74,15 @@ export default function CoursesPage() {
 
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault(); if (!editId) return; setEditError(''); setEditSaving(true)
-    try { await updateCourse(editId, editForm as any); setEditId(null); sounds.success(); refresh() }
-    catch (err: unknown) { setEditError(te((err as any)?.response?.data?.detail || '')); sounds.error() }
+    try { await updateCourse(editId, editForm as any); setEditId(null); refresh() }
+    catch (err: unknown) { setEditError(te((err as any)?.response?.data?.detail || '')) }
     finally { setEditSaving(false) }
   }
 
   const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`Delete "${name}"?`)) return; sounds.click(); setDeleteError('')
-    try { await deleteCourse(id); sounds.success(); refresh() }
-    catch (err: unknown) { setDeleteError(te((err as any)?.response?.data?.detail || '')); sounds.error() }
+    if (!confirm(`Delete "${name}"?`)) return; setDeleteError('')
+    try { await deleteCourse(id); refresh() }
+    catch (err: unknown) { setDeleteError(te((err as any)?.response?.data?.detail || '')) }
   }
 
   const handleEnroll = async (e: React.FormEvent) => {
@@ -91,14 +90,14 @@ export default function CoursesPage() {
     setEnrollError(''); setEnrollSuccess(''); setEnrollSaving(true)
     try {
       const res = await enrollStudent(enrollStudentId, enrollCourseId)
-      setEnrollSuccess((res.data as any)?.message || (lang === 'ar' ? 'تم التسجيل بنجاح' : 'Enrolled successfully')); setEnrollStudentId(''); sounds.success()
+      setEnrollSuccess((res.data as any)?.message || (lang === 'ar' ? 'تم التسجيل بنجاح' : 'Enrolled successfully')); setEnrollStudentId('')
       refresh()
     } catch (err: any) { 
       const detail = err?.response?.data?.detail
       if (typeof detail === 'string') setEnrollError(detail)
       else if (Array.isArray(detail)) setEnrollError(detail[0]?.msg || te('error_occurred'))
       else setEnrollError(te('error_occurred'))
-      sounds.error() 
+       
     }
     finally { setEnrollSaving(false) }
   }
@@ -115,31 +114,30 @@ export default function CoursesPage() {
           : `${stats.enrolled} students assigned to course`
       )
       setBulkSelectedIds([])
-      sounds.success()
+      
       refresh()
     } catch (err: any) {
       setEnrollError(te(err?.response?.data?.detail || 'error_occurred'))
-      sounds.error()
+      
     } finally { setEnrollSaving(false) }
   }
 
   const handleUnassign = async (courseId: string, userId: string) => {
-    if (!confirm(t('unassign_confirm'))) return;
-    sounds.click(); setUnassigning(courseId); setDeleteError('')
+    if (!confirm(t('unassign_confirm'))) return; setUnassigning(courseId); setDeleteError('')
     try {
       await unassignDoctor(courseId, userId)
-      sounds.success()
+      
       refresh()
     } catch (err: unknown) {
       setDeleteError(te((err as any)?.response?.data?.detail || 'error_occurred'))
-      sounds.error()
+      
     } finally {
       setUnassigning(null)
     }
   }
 
   const toggleStudents = async (courseId: string) => {
-    sounds.click()
+    
     if (expandedCourseId === courseId) {
       setExpandedCourseId(null)
       return
@@ -160,15 +158,15 @@ export default function CoursesPage() {
   }
 
   const handleRemoveStudent = async (courseId: string, studentId: string) => {
-    sounds.click(); setDeleteError('')
+    setDeleteError('')
     try {
       await removeStudentFromCourse(courseId, studentId)
-      sounds.success()
+      
       setCourseStudents(prev => prev.filter(s => s.id !== studentId))
       setEnrollSuccess(lang === 'ar' ? 'تم إزالة الطالب بنجاح' : 'Student removed successfully'); setTimeout(() => setEnrollSuccess(''), 2000)
     } catch (err: any) {
       setDeleteError(te(err?.response?.data?.detail || 'error_occurred'))
-      sounds.error()
+      
     }
   }
 
@@ -177,9 +175,9 @@ export default function CoursesPage() {
     setAssignError(''); setAssignSuccess(''); setAssignSaving(true)
     try {
       const res = await assignDoctor(assignCourseId, assignUserId)
-      setAssignSuccess((res.data as any)?.message || (lang === 'ar' ? 'تم التعيين بنجاح' : 'Assigned successfully')); setAssignUserId(''); sounds.success()
+      setAssignSuccess((res.data as any)?.message || (lang === 'ar' ? 'تم التعيين بنجاح' : 'Assigned successfully')); setAssignUserId('')
       refresh()
-    } catch (err: unknown) { setAssignError(te((err as any)?.response?.data?.detail || 'error_occurred')); sounds.error() }
+    } catch (err: unknown) { setAssignError(te((err as any)?.response?.data?.detail || 'error_occurred')) }
     finally { setAssignSaving(false) }
   }
 
@@ -198,12 +196,12 @@ export default function CoursesPage() {
               value={search} 
               onChange={e => setSearch(e.target.value)} 
             />
-            {search && <button className="btn btn-ghost" onClick={() => { sounds.click(); setSearch('') }}>{t('clear')}</button>}
+            {search && <button className="btn btn-ghost" onClick={() => { setSearch('') }}>{t('clear')}</button>}
           </div>
         </div>
 
         {isTeacher && (
-          <button className="btn btn-primary" onClick={() => { sounds.click(); setShowForm(v => !v); setError('') }}>
+          <button className="btn btn-primary" onClick={() => { setShowForm(v => !v); setError('') }}>
             {showForm ? 'إلغاء' : 'إضافة مادة +'}
           </button>
         )}
@@ -222,7 +220,7 @@ export default function CoursesPage() {
             {error && <p style={{ color: 'var(--color-error)', fontSize: 12, marginBottom: 10 }}>{error}</p>}
             <div style={{ display: 'flex', gap: 8 }}>
               <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'جاري الحفظ...' : 'إضافة'}</button>
-              <button type="button" className="btn btn-secondary" onClick={() => { sounds.click(); setShowForm(false) }}>إلغاء</button>
+              <button type="button" className="btn btn-secondary" onClick={() => { setShowForm(false) }}>إلغاء</button>
             </div>
           </form>
         </div>
@@ -246,7 +244,7 @@ export default function CoursesPage() {
               />
             </div>
             <button type="submit" className="btn btn-primary" disabled={enrollSaving} style={{ flexShrink: 0 }}>{enrollSaving ? 'جاري الحفظ...' : 'تسجيل'}</button>
-            <button type="button" className="btn btn-secondary" onClick={() => { sounds.click(); setEnrollCourseId(null); setEnrollSuccess(''); setEnrollError('') }} style={{ flexShrink: 0 }}>إلغاء</button>
+            <button type="button" className="btn btn-secondary" onClick={() => { setEnrollCourseId(null); setEnrollSuccess(''); setEnrollError('') }} style={{ flexShrink: 0 }}>إلغاء</button>
           </form>
           <div style={{ marginTop: 12, borderTop: '1px solid var(--color-border)', paddingTop: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
@@ -282,7 +280,7 @@ export default function CoursesPage() {
             </button>
           </div>
           {enrollError && <p style={{ color: 'var(--color-error)', fontSize: 12, marginTop: 8 }}>{enrollError}</p>}
-          {enrollSuccess && <p style={{ color: 'var(--color-success)', fontSize: 12, marginTop: 8 }}>✓ {enrollSuccess}</p>}
+          {enrollSuccess && <p style={{ color: 'var(--color-success)', fontSize: 12, marginTop: 8 }}>{enrollSuccess}</p>}
         </div>
       )}
 
@@ -304,10 +302,10 @@ export default function CoursesPage() {
               />
             </div>
             <button type="submit" className="btn btn-primary" disabled={assignSaving} style={{ flexShrink: 0 }}>{assignSaving ? 'جاري الحفظ...' : 'تعيين'}</button>
-            <button type="button" className="btn btn-secondary" onClick={() => { sounds.click(); setAssignCourseId(null); setAssignSuccess(''); setAssignError('') }} style={{ flexShrink: 0 }}>إلغاء</button>
+            <button type="button" className="btn btn-secondary" onClick={() => { setAssignCourseId(null); setAssignSuccess(''); setAssignError('') }} style={{ flexShrink: 0 }}>إلغاء</button>
           </form>
           {assignError && <p style={{ color: 'var(--color-error)', fontSize: 12, marginTop: 8 }}>{assignError}</p>}
-          {assignSuccess && <p style={{ color: 'var(--color-success)', fontSize: 12, marginTop: 8 }}>✓ {assignSuccess}</p>}
+          {assignSuccess && <p style={{ color: 'var(--color-success)', fontSize: 12, marginTop: 8 }}>{assignSuccess}</p>}
         </div>
       )}
 
@@ -382,14 +380,14 @@ export default function CoursesPage() {
                             <button style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-warning)', fontSize: 13, padding: 0 }}
                               onClick={() => toggleStudents(c.id)}>{expandedCourseId === c.id ? 'إغلاق' : 'الطلاب'}</button>
                             <button style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-info)', fontSize: 13, padding: 0 }}
-                              onClick={() => { sounds.click(); setEnrollCourseId(c.id); setAssignCourseId(null); setEditId(null); setExpandedCourseId(null); setEnrollError(''); setEnrollSuccess('') }}>تسجيل طالب</button>
+                              onClick={() => { setEnrollCourseId(c.id); setAssignCourseId(null); setEditId(null); setExpandedCourseId(null); setEnrollError(''); setEnrollSuccess('') }}>تسجيل طالب</button>
                             
                             {isTeacher && (
                               <>
                                 <button style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-warning)', fontSize: 13, padding: 0 }}
-                                  onClick={() => { sounds.click(); setAssignCourseId(c.id); setEnrollCourseId(null); setEditId(null); setExpandedCourseId(null); setAssignError(''); setAssignSuccess('') }}>تعيين مدرس</button>
+                                  onClick={() => { setAssignCourseId(c.id); setEnrollCourseId(null); setEditId(null); setExpandedCourseId(null); setAssignError(''); setAssignSuccess('') }}>تعيين مدرس</button>
                                 <button style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-text-muted)', fontSize: 13, padding: 0 }}
-                                  onClick={() => { sounds.click(); editId === c.id ? setEditId(null) : openEdit(c) }}>{editId === c.id ? 'إلغاء' : 'تعديل'}</button>
+                                  onClick={() => { editId === c.id ? setEditId(null) : openEdit(c) }}>{editId === c.id ? 'إلغاء' : 'تعديل'}</button>
                                 <button style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-text-muted)', fontSize: 13, padding: 0, transition: 'color .2s' }}
                                   onClick={() => handleDelete(c.id, c.name)}
                                   onMouseEnter={e => (e.currentTarget.style.color = 'var(--color-error)')}
@@ -433,7 +431,7 @@ export default function CoursesPage() {
                               {editError && <p style={{ color: 'var(--color-error)', fontSize: 12, marginBottom: 8 }}>{editError}</p>}
                               <div style={{ display: 'flex', gap: 8 }}>
                                 <button type="submit" className="btn btn-primary" style={{ fontSize: 13 }} disabled={editSaving}>{editSaving ? 'جاري الحفظ...' : 'تعديل'}</button>
-                                <button type="button" className="btn btn-secondary" style={{ fontSize: 13 }} onClick={() => { sounds.click(); setEditId(null) }}>إلغاء</button>
+                                <button type="button" className="btn btn-secondary" style={{ fontSize: 13 }} onClick={() => { setEditId(null) }}>إلغاء</button>
                               </div>
                             </form>
                           </td>

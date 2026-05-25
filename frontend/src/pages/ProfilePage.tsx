@@ -25,9 +25,9 @@ export default function ProfilePage() {
     try {
       await client.put('/users/me', { full_name: fullName, bio: bio || null })
       await refreshUser()
-      setMsg('✅ تم تحديث الملف الشخصي')
+      setMsg('تم تحديث الملف الشخصي')
     } catch {
-      setMsg('❌ حدث خطأ أثناء الحفظ')
+      setMsg('حدث خطأ أثناء الحفظ')
     } finally { setSaving(false) }
   }
 
@@ -39,9 +39,9 @@ export default function ProfilePage() {
     uploadPhoto(file)
       .then(async () => {
         await refreshUser()
-        setMsg('✅ تم تحديث الصورة الشخصية')
+        setMsg('تم تحديث الصورة الشخصية')
       })
-      .catch(() => setMsg('❌ فشل رفع الصورة'))
+      .catch(() => setMsg('فشل رفع الصورة'))
       .finally(() => {
         setUploading(false)
         e.target.value = ''
@@ -49,7 +49,7 @@ export default function ProfilePage() {
   }
 
   const roleLabel: Record<string, string> = {
-    teacher: 'دكتور', ta: 'مساعد مدرس', student: 'طالب',
+    teacher: 'مدرس', ta: 'مساعد مدرس', student: 'طالب',
   }
 
   return (
@@ -118,7 +118,7 @@ export default function ProfilePage() {
             </div>
 
             {msg && (
-              <p style={{ color: msg.startsWith('✅') ? 'var(--color-success)' : 'var(--color-error)', fontSize: 'var(--font-sm)' }}>
+              <p style={{ color: msg.includes('خطأ') ? 'var(--color-error)' : 'var(--color-success)', fontSize: 'var(--font-sm)' }}>
                 {msg}
               </p>
             )}

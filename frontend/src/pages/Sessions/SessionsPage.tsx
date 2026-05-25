@@ -165,7 +165,7 @@ export default function SessionsPage() {
       {error && !showCreate && (
         <div className="card " style={{ padding: '10px 16px', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderColor: 'rgba(255,59,48,.3)', background: 'rgba(255,59,48,.06)' }}>
           <span style={{ fontSize: 13, color: 'var(--c-red)', display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span>⚠</span>
+            
             <span>{error}</span>
           </span>
           <button onClick={() => setError('')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--c-text-3)', fontSize: 16, padding: 0 }}>×</button>

@@ -25,7 +25,6 @@ class StudentUpdate(BaseModel):
     full_name:                Optional[str]        = Field(None, min_length=1, max_length=150)
     student_code:             Optional[str]        = Field(None, min_length=1, max_length=50)
     email:                    Optional[str]        = None
-    notification_email:       Optional[str]        = None
     year:                     Optional[StudentYear] = None
     bio:                      Optional[str]        = Field(None, max_length=500)
     photo_url:                Optional[str]        = None
@@ -38,7 +37,6 @@ class StudentUpdate(BaseModel):
 class StudentOut(StudentBase):
     id:                       UUID
     email:                    Optional[str]        = None
-    notification_email:       Optional[str]        = None
     year:                     Optional[StudentYear] = None
     student_phone:            Optional[str]        = None
     parent_phone:             Optional[str]        = None

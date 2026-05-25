@@ -29,11 +29,11 @@ export default function TelegramPage() {
     setMsg('')
     try {
       await client.post('/telegram/config', { bot_token: token, bot_username: username || null })
-      setMsg('✅ تم حفظ إعدادات البوت بنجاح')
+      setMsg('تم حفظ إعدادات البوت بنجاح')
       setToken('')
       load()
     } catch (err: any) {
-      setMsg('❌ ' + (err.response?.data?.detail || 'حدث خطأ'))
+      setMsg(err.response?.data?.detail || 'حدث خطأ')
     } finally { setSaving(false) }
   }
 
@@ -93,7 +93,7 @@ export default function TelegramPage() {
             />
           </div>
           {msg && (
-            <p style={{ color: msg.startsWith('✅') ? 'var(--color-success)' : 'var(--color-error)', fontSize: 'var(--font-sm)' }}>
+            <p style={{ color: msg.includes('خطأ') ? 'var(--color-error)' : 'var(--color-success)', fontSize: 'var(--font-sm)' }}>
               {msg}
             </p>
           )}

@@ -1,27 +1,27 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { LayoutDashboard, Users, BookOpen, CalendarCheck, TrendingUp } from 'lucide-react'
+import { LayoutDashboard, CalendarCheck, TrendingUp } from 'lucide-react'
+import { useAuth } from '../../context/AuthContext'
 import { client } from '../../api/client'
 import type { TeacherDashboard } from '../../types'
 
 export default function DashboardPage() {
+  const { isAuthenticated } = useAuth()
   const [data, setData]       = useState<TeacherDashboard | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError]     = useState('')
 
   useEffect(() => {
-    const token = localStorage.getItem('access_token')
-    if (!token) {
+    if (!isAuthenticated) {
       setError('يرجى تسجيل الدخول أولاً')
       setLoading(false)
-      window.location.href = window.location.protocol === 'file:' ? '#/login' : '/login'
       return
     }
     client.get('/teacher/dashboard')
       .then(r => setData(r.data))
       .catch(() => setError('تعذّر تحميل بيانات لوحة التحكم'))
       .finally(() => setLoading(false))
-  }, [])
+  }, [isAuthenticated])
 
   if (loading) return <div className="loading-center"><div className="spinner spinner-lg" /></div>
   if (error || !data) return (
@@ -32,10 +32,10 @@ export default function DashboardPage() {
   )
 
   const stats = [
-    { label: 'المواد',   value: data.total_courses,  icon: <BookOpen size={22} /> },
-    { label: 'الجلسات', value: data.total_sessions, icon: <CalendarCheck size={22} /> },
-    { label: 'كل الطلاب',  value: data.total_students_system, icon: <Users size={22} /> },
-    { label: 'طلاب موادي',  value: data.total_students, icon: <Users size={22} /> },
+    { label: 'المواد',   value: data.total_courses },
+    { label: 'الجلسات', value: data.total_sessions },
+    { label: 'كل الطلاب',  value: data.total_students_system },
+    { label: 'طلاب موادي',  value: data.total_students },
   ]
 
   return (
@@ -54,7 +54,6 @@ export default function DashboardPage() {
       <div className="stat-grid" style={{ marginBottom: 'var(--gap-lg)' }}>
         {stats.map(s => (
           <div key={s.label} className="stat-card">
-            <div className="stat-card-icon">{s.icon}</div>
             <div className="stat-value">{s.value}</div>
             <div className="stat-label">{s.label}</div>
           </div>

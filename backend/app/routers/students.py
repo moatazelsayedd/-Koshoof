@@ -192,6 +192,69 @@ def list_students(
 
 
 # ══════════════════════════════════════════════════════════════
+#  GET /students/search  — search students by name in a session
+# ══════════════════════════════════════════════════════════════
+
+@router.get(
+    "/search",
+    summary="Search students enrolled in a session by name",
+)
+def search_students(
+    name: str = Query(..., min_length=1, description="Student name query"),
+    session_id: Optional[UUID] = Query(None, description="Session ID to filter enrolled students"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if current_user.role not in (UserRole.admin, UserRole.teacher, UserRole.ta):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="غير مصرح لك بهذه العملية",
+        )
+
+    term = f"%{name}%"
+    query = db.query(Student).filter(
+        Student.full_name.like(term),
+        Student.is_deleted == False,
+    )
+
+    if session_id:
+        session = db.query(SessionModel).filter(SessionModel.id == str(session_id)).first()
+        if not session:
+            raise HTTPException(status_code=404, detail="الجلسة غير موجودة")
+        query = query.join(StudentCourse).filter(
+            StudentCourse.course_id == session.course_id,
+            StudentCourse.student_id == Student.id,
+        )
+
+    students = query.order_by(Student.full_name).limit(20).all()
+
+    # Build attendance lookup for this session
+    present_ids: set = set()
+    attendance_methods: dict = {}
+    if session_id:
+        records = db.query(Attendance).filter(
+            Attendance.session_id == str(session_id),
+            Attendance.student_id.in_([s.id for s in students]),
+        ).all()
+        for r in records:
+            present_ids.add(str(r.student_id))
+            attendance_methods[str(r.student_id)] = (
+                r.check_in_method.value if hasattr(r.check_in_method, "value") and r.check_in_method else "manual_by_doctor"
+            )
+
+    return [
+        {
+            "id": s.id,
+            "full_name": s.full_name,
+            "student_code": s.student_code,
+            "is_present": str(s.id) in present_ids,
+            "attendance_method": attendance_methods.get(str(s.id)),
+        }
+        for s in students
+    ]
+
+
+# ══════════════════════════════════════════════════════════════
 #  GET /students/export  — download all students as Excel
 # ══════════════════════════════════════════════════════════════
 
@@ -613,7 +676,6 @@ def get_student_profile(
         full_name=student.full_name,
         student_code=student.student_code,
         email=student.email,
-        notification_email=student.notification_email,
         year=student.year,
         bio=student.bio,
         photo_url=student.photo_url,
@@ -1102,71 +1164,6 @@ def delete_student_photo(
         db.commit()
 
     return {"message": "Photo deleted"}
-
-
-# ══════════════════════════════════════════════════════════════
-#  GET /students/{id}/notification-email  — get notification email
-# ══════════════════════════════════════════════════════════════
-
-@router.get(
-    "/{student_id}/notification-email",
-    summary="Get a student's notification email",
-)
-def get_notification_email(
-    student_id: UUID,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    student = db.query(Student).filter(Student.id == str(student_id)).first()
-    if not student:
-        raise HTTPException(status_code=404, detail="Student not found")
-
-    # Permission: student can view own; admin can view any
-    is_self = current_user.role == UserRole.student and student.email and current_user.email.lower() == student.email.lower()
-    if current_user.role not in (UserRole.admin, UserRole.teacher) and not is_self:
-        raise HTTPException(status_code=403, detail="Not permitted")
-
-    return {
-        "student_id": str(student.id),
-        "notification_email": student.notification_email,
-        "university_email": student.email,
-    }
-
-
-# ══════════════════════════════════════════════════════════════
-#  PUT /students/{id}/notification-email  — update notification email
-# ══════════════════════════════════════════════════════════════
-
-class _NotificationEmailUpdate(_BaseModel):
-    notification_email: Optional[EmailStr] = None
-
-
-@router.put(
-    "/{student_id}/notification-email",
-    summary="Update a student's notification email",
-)
-def update_notification_email(
-    student_id: UUID,
-    payload: _NotificationEmailUpdate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    student = db.query(Student).filter(Student.id == str(student_id)).first()
-    if not student:
-        raise HTTPException(status_code=404, detail="Student not found")
-
-    # Permission: student can update own; admin can update any
-    is_self = current_user.role == UserRole.student and student.email and current_user.email.lower() == student.email.lower()
-    if current_user.role not in (UserRole.admin, UserRole.teacher) and not is_self:
-        raise HTTPException(status_code=403, detail="Not permitted")
-
-    student.notification_email = payload.notification_email
-    db.commit()
-
-    return {
-        "message": "Notification email updated",
-        "notification_email": student.notification_email,
-    }
 
 
 @router.get(

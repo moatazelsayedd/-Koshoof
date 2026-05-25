@@ -1,12 +1,12 @@
-# Attend AI — Design System & Frontend Documentation
+﻿# كُشُوف || Koshoof — Design System & Frontend Documentation
 
-This document outlines the design tokens, visual rules, core UI components, and implementation guidelines for the **Attend AI** frontend.
+This document outlines the design tokens, visual rules, core UI components, and implementation guidelines for the **كُشُوف || Koshoof** frontend.
 
 ---
 
 ## 🎨 Color Identity
 
-Attend AI features a clean, high-contrast, light-mode aesthetic dominated by white and off-white surfaces, complemented by a vibrant green accent scale representing growth and attendance success.
+كُشُوف || Koshoof features a clean, high-contrast, light-mode aesthetic dominated by white and off-white surfaces, complemented by a vibrant green accent scale representing growth and attendance success.
 
 ### 1. Neutral Palette
 

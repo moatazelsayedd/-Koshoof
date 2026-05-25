@@ -8,10 +8,10 @@ def get_db_path() -> Path:
     if sys.platform == "win32":
         base = Path(os.environ.get("APPDATA", Path.home()))
     else:
-        base = Path.home() / ".attendai"
-    db_dir = base / "AttendAI"
+        base = Path.home() / ".koshoof"
+    db_dir = base / "koshoof-desktop"
     db_dir.mkdir(parents=True, exist_ok=True)
-    return db_dir / "attendai.db"
+    return db_dir / "koshoof.db"
 
 DATABASE_URL = f"sqlite:///{get_db_path()}"
 

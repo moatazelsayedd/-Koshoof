@@ -3,7 +3,6 @@ import { useNavigate, Link } from 'react-router-dom'
 import { getStudentMe } from '../../api/students'
 import { useLang } from '../../context/LangContext'
 import { formatNumber, formatPercent } from '../../utils/format'
-import { sounds } from '../../utils/sounds'
 import { resolveImageUrl } from '../../utils/imageUrl'
 import { initCardTilts } from '../../utils/glass-effects'
 import type { StudentProfile } from '../../types'
@@ -20,7 +19,7 @@ export default function StudentProfileViewPage() {
   useEffect(() => {
     getStudentMe()
       .then((res) => setStudent(res.data))
-      .catch(() => { setError(t('failed_load_profile') || 'Failed to load profile'); sounds.error() })
+      .catch(() => { setError(t('failed_load_profile') || 'Failed to load profile') })
       .finally(() => setLoading(false))
   }, [t])
 
@@ -53,7 +52,6 @@ export default function StudentProfileViewPage() {
           <Link
             to="/student/settings"
             className="btn btn-primary"
-            onClick={() => sounds.navigate()}
             style={{ display: 'flex', alignItems: 'center', gap: 8 }}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -62,7 +60,7 @@ export default function StudentProfileViewPage() {
             </svg>
             {isRTL ? 'إعدادات الحساب' : 'Account Settings'}
           </Link>
-          <button className="btn btn-secondary" onClick={() => { sounds.click(); navigate(-1) }}>
+          <button className="btn btn-secondary" onClick={() => { navigate(-1) }}>
             {t('back')}
           </button>
         </div>
@@ -140,7 +138,7 @@ export default function StudentProfileViewPage() {
             <span className="detail-label">{isRTL ? 'تيليجرام الطالب' : 'Telegram'}</span>
             <span className="detail-value">
               {student.telegram_student_id
-                ? <span style={{ color: 'var(--color-success)' }}>{isRTL ? 'مرتبط ✓' : 'Linked ✓'}</span>
+                ? <span style={{ color: 'var(--color-success)' }}>{isRTL ? 'مرتبط' : 'Linked'}</span>
                 : <span style={{ opacity: 0.6 }}>{isRTL ? 'غير مرتبط' : 'Not Linked'}</span>}
             </span>
           </div>
@@ -180,7 +178,7 @@ export default function StudentProfileViewPage() {
             <span>{isRTL ? 'سجل الدرجات' : 'Grades History'}</span>
             <button
               className="btn btn-ghost btn-sm"
-              onClick={() => { sounds.click(); navigate(`/grades?studentId=${student.id}`) }}
+              onClick={() => { navigate(`/grades?studentId=${student.id}`) }}
               style={{ color: 'var(--accent-400)', fontSize: 13, padding: '4px 8px' }}
             >
               {isRTL ? 'عرض الكل' : 'View All'}
@@ -275,7 +273,7 @@ export default function StudentProfileViewPage() {
           <span>{t('full_attendance_history')}</span>
           <button
             className="btn btn-ghost btn-sm"
-            onClick={() => { sounds.click(); navigate('/attendance') }}
+            onClick={() => { navigate('/attendance') }}
             style={{ color: 'var(--accent-400)', fontSize: 13, padding: '4px 8px' }}
           >
             {isRTL ? 'عرض الكل' : 'View All'}

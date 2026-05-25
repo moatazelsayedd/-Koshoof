@@ -2,6 +2,9 @@ import sys
 import os
 from pathlib import Path
 
+sys.stdout.reconfigure(encoding='utf-8')
+sys.stderr.reconfigure(encoding='utf-8')
+
 
 def run_migrations():
     from alembic.config import Config
@@ -16,7 +19,7 @@ def run_migrations():
     versions_dir = base_path / "alembic" / "versions"
     migration_files = list(versions_dir.glob("*.py")) if versions_dir.exists() else []
     if not migration_files:
-        print(f"[AttendAI] No Alembic migrations; using create_all at {get_db_path()}")
+        print(f"[كُشُوف || Koshoof] No Alembic migrations; using create_all at {get_db_path()}")
         return
 
     alembic_cfg = Config(str(base_path / "alembic.ini"))
@@ -25,9 +28,9 @@ def run_migrations():
 
     try:
         command.upgrade(alembic_cfg, "head")
-        print(f"[AttendAI] Database ready at {get_db_path()}")
+        print(f"[كُشُوف || Koshoof] Database ready at {get_db_path()}")
     except Exception as e:
-        print(f"[AttendAI] Migration warning (safe to ignore if DB exists): {e}")
+        print(f"[كُشُوف || Koshoof] Migration warning (safe to ignore if DB exists): {e}")
 
 
 run_migrations()

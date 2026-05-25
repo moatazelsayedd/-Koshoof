@@ -35,6 +35,8 @@ from app.routers.grades      import router as grades_router
 from app.routers.quizzes     import router as quizzes_router
 from app.routers.fees        import router as fees_router
 from app.routers.telegram    import router as telegram_router
+from app.routers.analytics   import router as analytics_router
+from app.routers.groups      import router as groups_router
 
 from slowapi.errors import RateLimitExceeded
 from slowapi import _rate_limit_exceeded_handler
@@ -167,6 +169,19 @@ async def lifespan(app: FastAPI):
 
             db.commit()
             logger.info("[OK] Auto-seed completed — seeded steps: %s", sorted(seeded_steps))
+
+            # ── Warn if default admin password is still active ──
+            _admin_record = db.query(User).filter(User.email == "admin@admin.com").first()
+            if _admin_record and _admin_pw == "admin123":
+                from app.core.security import verify_password as _verify_pw
+                if _verify_pw("admin123", _admin_record.hashed_password):
+                    logger.warning(
+                        "========================================================\n"
+                        "  DEFAULT CREDENTIALS ARE ACTIVE.\n"
+                        "  admin@admin.com / admin123\n"
+                        "  Change this password immediately from the Users page.\n"
+                        "========================================================"
+                    )
         except Exception as seed_err:
             db.rollback()
             logger.warning("[WARN] Auto-seed failed: %s\n%s", seed_err, _tb.format_exc())
@@ -293,6 +308,8 @@ app.include_router(grades_router)
 app.include_router(quizzes_router)
 app.include_router(fees_router)
 app.include_router(telegram_router)
+app.include_router(analytics_router)
+app.include_router(groups_router)
 
 
 # ── Static files ──────────────────────────────────────────────

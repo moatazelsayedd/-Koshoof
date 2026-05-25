@@ -8,7 +8,6 @@ import { useLang } from '../../context/LangContext'
 import { useAuth } from '../../context/AuthContext'
 import { getFeatureLimit } from '../../utils/features'
 import { formatNumber } from '../../utils/format'
-import { sounds } from '../../utils/sounds'
 import type { Student, ImportResult } from '../../types'
 import Select from '../../components/ui/Select'
 
@@ -41,7 +40,7 @@ export default function StudentsPage() {
   const [editStudent,   setEditStudent]   = useState<Student | null>(null)
   const [editForm,      setEditForm]      = useState({
     full_name: '', email: '', student_phone: '', parent_phone: '',
-    year: '', notification_email: '',
+    year: '',
   })
   const [editSaving,    setEditSaving]    = useState(false)
   const [editFeedback,  setEditFeedback]  = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
@@ -50,7 +49,7 @@ export default function StudentsPage() {
     setLoading(true)
     getStudents(q)
       .then(r => setStudents(r.data))
-      .catch(() => { setError(te('error_loading_data')); sounds.error() })
+      .catch(() => { setError(te('error_loading_data')) })
       .finally(() => setLoading(false))
   }
 
@@ -63,10 +62,10 @@ export default function StudentsPage() {
     e.preventDefault(); setError(''); setSaving(true)
     const name = form.full_name.trim()
     const code = form.student_code.trim()
-    if (!name || /^\d+$/.test(name)) { setError(t('full_name') + ': must not be empty or all numbers'); setSaving(false); sounds.error(); return }
-    if (!code) { setError(t('parent_telegram') + ': required'); setSaving(false); sounds.error(); return }
-    if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) { setError(t('student_email') + ': invalid format'); setSaving(false); sounds.error(); return }
-    if (!form.year) { setError(t('student_year') + ': required'); setSaving(false); sounds.error(); return }
+    if (!name || /^\d+$/.test(name)) { setError(t('full_name') + ': must not be empty or all numbers'); setSaving(false); return }
+    if (!code) { setError(t('parent_telegram') + ': required'); setSaving(false); return }
+    if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) { setError(t('student_email') + ': invalid format'); setSaving(false); return }
+    if (!form.year) { setError(t('student_year') + ': required'); setSaving(false); return }
     try {
       await createStudent({
         full_name: name,
@@ -78,11 +77,11 @@ export default function StudentsPage() {
       })
       setForm({ full_name: '', student_code: '', email: '', student_phone: '', parent_phone: '', year: '' })
       setShowForm(false)
-      sounds.success()
+      
       fetchStudents()
     } catch (err: unknown) {
       const detail = (err as { response?: { data?: { detail?: any } } })?.response?.data?.detail
-      setError(te(detail)); sounds.error()
+      setError(te(detail))
     } finally { setSaving(false) }
   }
 
@@ -93,12 +92,12 @@ export default function StudentsPage() {
     try {
       const res = await importStudents(file)
       setImportResult(res.data)
-      sounds.success()
+      
       fetchStudents()
     } catch (err: unknown) {
       const detail = (err as { response?: { data?: { detail?: any } } })?.response?.data?.detail
       alert(te(detail) || 'فشل الاستيراد')
-      sounds.error()
+      
     } finally {
       setImporting(false)
       if (fileRef.current) fileRef.current.value = ''
@@ -106,7 +105,7 @@ export default function StudentsPage() {
   }
 
   const openEditModal = (s: Student) => {
-    sounds.click()
+    
     setEditStudent(s)
     setEditForm({
       full_name: s.full_name,
@@ -114,7 +113,6 @@ export default function StudentsPage() {
       student_phone: s.student_phone || '',
       parent_phone: s.parent_phone || '',
       year: s.year || '',
-      notification_email: s.notification_email || '',
     })
     setEditFeedback(null)
   }
@@ -136,46 +134,45 @@ export default function StudentsPage() {
         student_phone: editForm.student_phone.trim() || undefined,
         parent_phone: editForm.parent_phone.trim() || undefined,
         year: editForm.year || undefined,
-        notification_email: editForm.notification_email.trim() || undefined,
       })
       setEditFeedback({ type: 'ok', text: 'تم حفظ بيانات الطالب بنجاح' })
-      sounds.success()
+      
       fetchStudents(search)
       setTimeout(closeEditModal, 800)
     } catch (err: unknown) {
-      const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail
+      const detail: string | Record<string, any> | null | undefined = (err as { response?: { data?: { detail?: string | Record<string, any> } } })?.response?.data?.detail
       setEditFeedback({ type: 'err', text: te(detail) || 'فشل حفظ البيانات' })
-      sounds.error()
+      
     } finally {
       setEditSaving(false)
     }
   }
 
   const handleExport = async () => {
-    sounds.click(); setExporting(true)
+    setExporting(true)
     try {
       const res = await exportStudents()
       const url = window.URL.createObjectURL(new Blob([res.data]))
       const a   = document.createElement('a')
       a.href = url; a.download = 'students_report.xlsx'; a.click()
       window.URL.revokeObjectURL(url)
-      sounds.success()
-    } catch { alert('فشل التصدير'); sounds.error() }
+      
+    } catch { alert('فشل التصدير') }
     finally { setExporting(false) }
   }
 
   // ── Single delete ─────────────────────────────────────────────────────────
   const handleDelete = async (id: string, name: string) => {
     if (!window.confirm(`هل أنت متأكد من حذف الطالب "${name}"؟`)) return
-    sounds.click()
+    
     try {
       await deleteStudent(id)
       setSelectedIds(prev => { const n = new Set(prev); n.delete(id); return n })
-      sounds.success()
+      
       fetchStudents(search)
     } catch (err: any) {
       setError(te(err?.response?.data?.detail || ''))
-      sounds.error()
+      
     }
   }
 
@@ -183,32 +180,32 @@ export default function StudentsPage() {
   const handleBulkDelete = async () => {
     if (selectedIds.size === 0) return
     if (!window.confirm(`هل أنت متأكد من حذف ${formatNumber(selectedIds.size, 'ar')} من الطلاب؟`)) return
-    sounds.click(); setBulkDeleting(true); setActionMsg('')
+    setBulkDeleting(true); setActionMsg('')
     try {
       const res = await bulkDeleteStudents(Array.from(selectedIds))
       setActionMsg(`تم حذف ${formatNumber(res.data.deleted, 'ar')} طالب بنجاح.`)
       setSelectedIds(new Set())
-      sounds.success()
+      
       fetchStudents(search)
     } catch (err: any) {
       setError(te(err?.response?.data?.detail || ''))
-      sounds.error()
+      
     } finally { setBulkDeleting(false) }
   }
 
   // ── Delete all ────────────────────────────────────────────────────────────
   const handleDeleteAll = async () => {
     if (!window.confirm("هل أنت متأكد من حذف جميع الطلاب؟ لا يمكن التراجع عن هذه العملية.")) return
-    sounds.click(); setAllDeleting(true); setActionMsg('')
+    setAllDeleting(true); setActionMsg('')
     try {
       const res = await deleteAllStudents()
       setActionMsg(`تم حذف جميع الطلاب بنجاح (${formatNumber(res.data.deleted, 'ar')}).`)
       setSelectedIds(new Set())
-      sounds.success()
+      
       fetchStudents(search)
     } catch (err: any) {
       setError(te(err?.response?.data?.detail || ''))
-      sounds.error()
+      
     } finally { setAllDeleting(false) }
   }
 
@@ -255,7 +252,7 @@ export default function StudentsPage() {
           <input ref={fileRef} type="file" accept=".xlsx" style={{ display: 'none' }} onChange={handleImport} />
           {isAdmin && (
             <>
-              <button className="btn btn-secondary" style={{ fontSize: 13 }} onClick={() => { sounds.click(); fileRef.current?.click() }} disabled={importing}>
+              <button className="btn btn-secondary" style={{ fontSize: 13 }} onClick={() => { fileRef.current?.click() }} disabled={importing}>
                 {importing ? 'جاري التحميل...' : 'استيراد إكسيل ↑'}
               </button>
               <button className="btn btn-secondary" style={{ fontSize: 13 }} onClick={handleExport} disabled={exporting}>
@@ -273,7 +270,7 @@ export default function StudentsPage() {
           )}
           {!isAdmin && (
             <>
-              <button className="btn btn-secondary" style={{ fontSize: 13 }} onClick={() => { sounds.click(); fileRef.current?.click() }} disabled={importing}>
+              <button className="btn btn-secondary" style={{ fontSize: 13 }} onClick={() => { fileRef.current?.click() }} disabled={importing}>
                 {importing ? t('loading') : t('import_excel')}
               </button>
               <button className="btn btn-secondary" style={{ fontSize: 13 }} onClick={handleExport} disabled={exporting}>
@@ -281,7 +278,7 @@ export default function StudentsPage() {
               </button>
             </>
           )}
-          <button className="btn btn-primary" onClick={() => { sounds.click(); setShowForm(v => !v); setError('') }}>
+          <button className="btn btn-primary" onClick={() => { setShowForm(v => !v); setError('') }}>
             {showForm ? 'إلغاء' : 'إضافة طالب +'}
           </button>
         </div>
@@ -289,7 +286,7 @@ export default function StudentsPage() {
 
       <div className="search-bar-wrap" style={{ marginBottom: 16, display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'flex-start' }}>
         <input className="form-input" style={{ maxWidth: 320 }} placeholder={lang === 'ar' ? "بحث بالاسم أو تيليجرام ولي الأمر..." : "Search by name or parent telegram..."} value={search} onChange={e => setSearch(e.target.value)} />
-        {search && (<button className="btn btn-ghost" style={{ padding: '4px 8px', fontSize: 12 }} onClick={() => { sounds.click(); setSearch('') }}>إلغاء البحث</button>)}
+        {search && (<button className="btn btn-ghost" style={{ padding: '4px 8px', fontSize: 12 }} onClick={() => { setSearch('') }}>إلغاء البحث</button>)}
       </div>
 
       {/* ── Error Message ─────────────────────────────────────────────────── */}
@@ -307,7 +304,6 @@ export default function StudentsPage() {
       {error && (
         <div className="card " style={{ padding: '10px 16px', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderColor: 'rgba(255,59,48,.3)', background: 'rgba(255,59,48,.06)' }}>
           <span style={{ fontSize: 13, color: 'var(--c-red)', display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span>⚠</span>
             <span>{error}</span>
           </span>
           <button onClick={() => setError('')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--c-text-3)', fontSize: 16, padding: 0 }}>×</button>
@@ -317,7 +313,7 @@ export default function StudentsPage() {
       {/* ── Action Message (bulk/all delete result) ─────────────────────────── */}
       {actionMsg && (
         <div className="card " style={{ padding: '10px 16px', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderColor: 'rgba(52,199,89,.3)', background: 'rgba(52,199,89,.06)' }}>
-          <span style={{ fontSize: 13, color: 'var(--c-green)' }}>✓ {actionMsg}</span>
+          <span style={{ fontSize: 13, color: 'var(--c-green)' }}>{actionMsg}</span>
           <button onClick={() => setActionMsg('')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--c-text-3)', fontSize: 16, padding: 0 }}>×</button>
         </div>
       )}
@@ -330,7 +326,7 @@ export default function StudentsPage() {
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <p style={{ fontSize: 13, color: 'var(--c-green)' }}>
-              ✓ تم الاستيراد بنجاح — <strong>{formatNumber(importResult.inserted_count, lang)}</strong> تم الإدخال
+              تم الاستيراد بنجاح — <strong>{formatNumber(importResult.inserted_count, lang)}</strong> تم الإدخال
               {importResult.skipped_count > 0 && (
                 <span style={{ color: 'var(--c-red)' }}>، <strong>{formatNumber(importResult.skipped_count, lang)}</strong> تم التخطى</span>
               )}
@@ -340,7 +336,7 @@ export default function StudentsPage() {
             </p>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               {(importResult.skipped_count > 0 || importResult.warning_count > 0) && (
-                <button onClick={() => { sounds.click(); setShowImportDetails(v => !v) }}
+                <button onClick={() => { setShowImportDetails(v => !v) }}
                   style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--c-cyan)', fontSize: 12, padding: 0 }}>
                   {showImportDetails ? 'إخفاء التفاصيل' : 'عرض التفاصيل'}
                 </button>
@@ -387,10 +383,10 @@ export default function StudentsPage() {
                   pattern=".*\S.*" title="يجب أن يحتوي على حرف واحد مرئي على الأقل." required />
               </div>
               <div className="form-group">
-                <label className="form-label">{t('parent_telegram')}</label>
-                <input className="form-input" style={{ fontFamily: "'IBM Plex Sans Arabic', 'IBM Plex Sans', sans-serif", color: 'var(--c-cyan)' }} placeholder="@parent_username"
+                <label className="form-label">كود الطالب</label>
+                <input className="form-input" style={{ fontFamily: "'IBM Plex Sans Arabic', 'IBM Plex Sans', sans-serif", color: 'var(--c-cyan)' }} placeholder="مثال: 2025001"
                   value={form.student_code} onChange={e => setForm({ ...form, student_code: e.target.value })}
-                  title="Telegram username" required />
+                  title="Student code" required />
               </div>
               <div className="form-group">
                 <label className="form-label">البريد الإلكتروني</label>
@@ -421,7 +417,7 @@ export default function StudentsPage() {
             {/* The global error display above handles all error messages now */}
             <div style={{ display: 'flex', gap: 8 }}>
               <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'جاري الحفظ...' : 'إضافة طالب'}</button>
-              <button type="button" className="btn btn-secondary" onClick={() => { sounds.click(); setShowForm(false) }}>إلغاء</button>
+              <button type="button" className="btn btn-secondary" onClick={() => { setShowForm(false) }}>إلغاء</button>
             </div>
           </form>
         </div>
@@ -487,7 +483,7 @@ export default function StudentsPage() {
                 )}
                 <th >#</th>
                 <th >الاسم بالكامل</th>
-                <th >تيليجرام ولي الأمر</th>
+                <th >كود الطالب</th>
                 <th >الهاتف</th>
                 <th >السنة</th>
                 <th>تيليجرام</th>
@@ -514,7 +510,7 @@ export default function StudentsPage() {
                     {formatNumber(i + 1, lang)}
                   </td>
                   <td  style={{ fontWeight: 500 }}>
-                    <Link to={`/students/${s.id}`} style={{ color: 'var(--c-cyan)', textDecoration: 'none' }} onClick={() => sounds.navigate()}>
+                    <Link to={`/students/${s.id}`} style={{ color: 'var(--c-cyan)', textDecoration: 'none' }}>
                       {s.full_name}
                     </Link>
                   </td>
@@ -533,10 +529,10 @@ export default function StudentsPage() {
                   <td>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                       <span className={`badge ${s.telegram_student_id ? 'badge-green' : 'badge-gray'}`} style={{ fontSize: 9, padding: '1px 4px' }}>
-                        طالب: {s.telegram_student_id ? '✓' : '—'}
+                        طالب: {s.telegram_student_id ? 'مرتبط' : '—'}
                       </span>
                       <span className={`badge ${s.telegram_parent_id ? 'badge-green' : 'badge-gray'}`} style={{ fontSize: 9, padding: '1px 4px' }}>
-                        ولي أمر: {s.telegram_parent_id ? '✓' : '—'}
+                        ولي أمر: {s.telegram_parent_id ? 'مرتبط' : '—'}
                       </span>
                     </div>
                   </td>
@@ -613,11 +609,6 @@ export default function StudentsPage() {
                     onChange={e => setEditForm({ ...editForm, email: e.target.value })} />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">بريد الإشعارات</label>
-                  <input className="form-input" type="email" value={editForm.notification_email}
-                    onChange={e => setEditForm({ ...editForm, notification_email: e.target.value })} />
-                </div>
-                <div className="form-group">
                   <label className="form-label">رقم الطالب</label>
                   <input className="form-input" type="tel" value={editForm.student_phone}
                     onChange={e => setEditForm({ ...editForm, student_phone: e.target.value })} />
@@ -645,7 +636,7 @@ export default function StudentsPage() {
                   fontSize: 13, marginBottom: 12,
                   color: editFeedback.type === 'ok' ? 'var(--c-green)' : 'var(--c-red)',
                 }}>
-                  {editFeedback.type === 'ok' ? '✓ ' : '⚠ '}{editFeedback.text}
+                  {editFeedback.text}
                 </p>
               )}
               <div style={{ display: 'flex', gap: 8 }}>

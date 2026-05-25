@@ -12,4 +12,9 @@ contextBridge.exposeInMainWorld('activationAPI', {
 
   // Get the app version for footer display
   getVersion: () => ipcRenderer.invoke('get-version'),
+
+  // Open WhatsApp support in the default browser
+  openWhatsApp: () => {
+    ipcRenderer.invoke('open-whatsapp');
+  },
 });

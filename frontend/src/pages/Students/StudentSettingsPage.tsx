@@ -4,7 +4,6 @@ import { getStudentMe, updateStudentMe, uploadStudentPhotoMe, deleteStudentPhoto
 import { updateMe } from '../../api/auth'
 import { useLang } from '../../context/LangContext'
 import { useAuth } from '../../context/AuthContext'
-import { sounds } from '../../utils/sounds'
 import { resolveImageUrl } from '../../utils/imageUrl'
 import type { StudentProfile } from '../../types'
 
@@ -37,7 +36,7 @@ export default function StudentSettingsPage() {
         setStudent(res.data)
         setBio(res.data.bio || '')
       })
-      .catch(() => { setError(t('failed_load_profile') || 'Failed to load'); sounds.error() })
+      .catch(() => { setError(t('failed_load_profile') || 'Failed to load') })
       .finally(() => setLoading(false))
   }, [t])
 
@@ -46,9 +45,9 @@ export default function StudentSettingsPage() {
     try {
       await updateStudentMe({ bio: bio || null } as any)
       const res = await getStudentMe(); setStudent(res.data)
-      setSaveMsg('ok'); sounds.success(); setTimeout(() => setSaveMsg(''), 3000)
+      setSaveMsg('ok'); setTimeout(() => setSaveMsg(''), 3000)
     } catch (err: any) {
-      setError(err?.response?.data?.detail || t('save_failed') || 'Save failed'); sounds.error()
+      setError(err?.response?.data?.detail || t('save_failed') || 'Save failed')
     } finally { setSaving(false) }
   }
 
@@ -59,37 +58,37 @@ export default function StudentSettingsPage() {
       const res = await uploadStudentPhotoMe(file)
       if (student) setStudent({ ...student, photo_url: res.data.photo_url })
       setUser(prev => prev ? { ...prev, photo_url: res.data.photo_url } : null)
-      setPhotoMsg('ok'); sounds.success(); setTimeout(() => setPhotoMsg(''), 3000)
+      setPhotoMsg('ok'); setTimeout(() => setPhotoMsg(''), 3000)
     } catch (err: any) {
-      setError(err?.response?.data?.detail || 'Photo upload failed'); sounds.error()
+      setError(err?.response?.data?.detail || 'Photo upload failed')
     } finally { setUploading(false); e.target.value = '' }
   }
 
   const handleRemovePhoto = async () => {
-    if (!student) return; sounds.click(); setPhotoMsg(''); setError('')
+    if (!student) return; setPhotoMsg(''); setError('')
     try {
       await deleteStudentPhoto(student.id)
       setStudent(prev => prev ? { ...prev, photo_url: null } : null)
       setUser(prev => prev ? { ...prev, photo_url: null as any } : null)
-      setPhotoMsg('removed'); sounds.success(); setTimeout(() => setPhotoMsg(''), 3000)
-    } catch (err: any) { setError(err?.response?.data?.detail || 'Removal failed'); sounds.error() }
+      setPhotoMsg('removed'); setTimeout(() => setPhotoMsg(''), 3000)
+    } catch (err: any) { setError(err?.response?.data?.detail || 'Removal failed') }
   }
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault(); setError('')
     if (pwForm.next !== pwForm.confirm) {
-      setPwMsg('mismatch'); sounds.error(); return
+      setPwMsg('mismatch'); return
     }
     if (pwForm.next.length < 8) {
-      setPwMsg('short'); sounds.error(); return
+      setPwMsg('short'); return
     }
     setPwSaving(true); setPwMsg('')
     try {
       await updateMe({ current_password: pwForm.current, password: pwForm.next })
       setPwForm({ current: '', next: '', confirm: '' })
-      setPwMsg('ok'); sounds.success(); setTimeout(() => setPwMsg(''), 3000)
+      setPwMsg('ok'); setTimeout(() => setPwMsg(''), 3000)
     } catch (err: any) {
-      setPwMsg('err:' + (err?.response?.data?.detail || 'Failed')); sounds.error()
+      setPwMsg('err:' + (err?.response?.data?.detail || 'Failed'))
     } finally { setPwSaving(false) }
   }
 
@@ -108,10 +107,10 @@ export default function StudentSettingsPage() {
           </p>
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
-          <Link to="/student/profile" className="btn btn-ghost" onClick={() => sounds.navigate()}>
+          <Link to="/student/profile" className="btn btn-ghost">
             {isRTL ? 'عرض الملف الشخصي' : 'View Profile'}
           </Link>
-          <button className="btn btn-secondary" onClick={() => { sounds.click(); navigate(-1) }}>{t('back')}</button>
+          <button className="btn btn-secondary" onClick={() => { navigate(-1) }}>{t('back')}</button>
         </div>
       </div>
 
@@ -154,8 +153,8 @@ export default function StudentSettingsPage() {
                   </button>
                 )}
               </div>
-              {photoMsg === 'ok' && <p style={{ marginTop: 8, fontSize: 13, color: 'var(--c-green)' }}>✓ {isRTL ? 'تم رفع الصورة بنجاح' : 'Photo uploaded successfully'}</p>}
-              {photoMsg === 'removed' && <p style={{ marginTop: 8, fontSize: 13, color: 'var(--c-text-3)' }}>✓ {isRTL ? 'تم حذف الصورة' : 'Photo removed'}</p>}
+              {photoMsg === 'ok' && <p style={{ marginTop: 8, fontSize: 13, color: 'var(--c-green)' }}>{isRTL ? 'تم رفع الصورة بنجاح' : 'Photo uploaded successfully'}</p>}
+              {photoMsg === 'removed' && <p style={{ marginTop: 8, fontSize: 13, color: 'var(--c-text-3)' }}>{isRTL ? 'تم حذف الصورة' : 'Photo removed'}</p>}
             </div>
           </div>
         </div>
@@ -204,7 +203,7 @@ export default function StudentSettingsPage() {
               <button type="submit" className="btn btn-primary" disabled={saving}>
                 {saving ? t('saving') : (isRTL ? 'حفظ التغييرات' : 'Save Changes')}
               </button>
-              {saveMsg === 'ok' && <span style={{ fontSize: 13, color: 'var(--c-green)' }}>✓ {isRTL ? 'تم الحفظ' : 'Saved!'}</span>}
+              {saveMsg === 'ok' && <span style={{ fontSize: 13, color: 'var(--c-green)' }}>{isRTL ? 'تم الحفظ' : 'Saved!'}</span>}
             </div>
           </form>
         </div>
@@ -236,10 +235,10 @@ export default function StudentSettingsPage() {
               <input className="form-input" type="password" value={pwForm.confirm}
                 onChange={e => setPwForm(p => ({ ...p, confirm: e.target.value }))} required />
             </div>
-            {pwMsg === 'mismatch' && <p style={{ color: 'var(--color-error)', fontSize: 13, marginBottom: 12 }}>❌ {isRTL ? 'كلمتا المرور غير متطابقتين' : 'Passwords do not match'}</p>}
-            {pwMsg === 'short' && <p style={{ color: 'var(--color-error)', fontSize: 13, marginBottom: 12 }}>❌ {isRTL ? 'كلمة المرور قصيرة جداً (8 أحرف على الأقل)' : 'Password too short (min 8 chars)'}</p>}
-            {pwMsg === 'ok' && <p style={{ color: 'var(--c-green)', fontSize: 13, marginBottom: 12 }}>✓ {isRTL ? 'تم تغيير كلمة المرور بنجاح' : 'Password changed successfully'}</p>}
-            {pwMsg.startsWith('err:') && <p style={{ color: 'var(--color-error)', fontSize: 13, marginBottom: 12 }}>❌ {pwMsg.replace('err:', '')}</p>}
+            {pwMsg === 'mismatch' && <p style={{ color: 'var(--color-error)', fontSize: 13, marginBottom: 12 }}>{isRTL ? 'كلمتا المرور غير متطابقتين' : 'Passwords do not match'}</p>}
+            {pwMsg === 'short' && <p style={{ color: 'var(--color-error)', fontSize: 13, marginBottom: 12 }}>{isRTL ? 'كلمة المرور قصيرة جداً (8 أحرف على الأقل)' : 'Password too short (min 8 chars)'}</p>}
+            {pwMsg === 'ok' && <p style={{ color: 'var(--c-green)', fontSize: 13, marginBottom: 12 }}>{isRTL ? 'تم تغيير كلمة المرور بنجاح' : 'Password changed successfully'}</p>}
+            {pwMsg.startsWith('err:') && <p style={{ color: 'var(--color-error)', fontSize: 13, marginBottom: 12 }}>{pwMsg.replace('err:', '')}</p>}
             <button type="submit" className="btn btn-primary" disabled={pwSaving}>
               {pwSaving ? (isRTL ? 'جارٍ التغيير…' : 'Changing…') : (isRTL ? 'تغيير كلمة المرور' : 'Change Password')}
             </button>
@@ -257,7 +256,7 @@ export default function StudentSettingsPage() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {[
               { label: isRTL ? 'حالة الحساب' : 'Account Status', value: student.is_account_activated ? (isRTL ? 'مفعّل' : 'Active') : (isRTL ? 'غير مفعّل' : 'Inactive'), color: student.is_account_activated ? 'var(--c-green)' : 'var(--c-red)' },
-              { label: isRTL ? 'ربط تيليجرام' : 'Telegram Link', value: student.telegram_student_id ? (isRTL ? 'مرتبط ✓' : 'Linked ✓') : (isRTL ? 'غير مرتبط' : 'Not Linked'), color: student.telegram_student_id ? 'var(--c-green)' : 'var(--c-text-3)' },
+              { label: isRTL ? 'ربط تيليجرام' : 'Telegram Link', value: student.telegram_student_id ? (isRTL ? 'مرتبط' : 'Linked') : (isRTL ? 'غير مرتبط' : 'Not Linked'), color: student.telegram_student_id ? 'var(--c-green)' : 'var(--c-text-3)' },
               { label: isRTL ? 'رقم الهاتف' : 'Phone Number', value: student.student_phone || '—' },
             ].map((row, i) => (
               <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', background: 'rgba(255,255,255,0.02)', borderRadius: 8, border: '1px solid rgba(255,255,255,0.05)' }}>

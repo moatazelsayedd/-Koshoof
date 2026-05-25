@@ -1,13 +1,16 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
+import { Eye, EyeOff } from 'lucide-react'
 import { client } from '../../api/client'
 
 export default function ActivatePage() {
   const navigate = useNavigate()
-  
+
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [showPw, setShowPw] = useState(false)
+  const [showConfirmPw, setShowConfirmPw] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
@@ -15,7 +18,7 @@ export default function ActivatePage() {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setError('')
-    
+
     if (password !== confirmPassword) {
       setError('كلمتا المرور غير متطابقتين')
       return
@@ -49,115 +52,140 @@ export default function ActivatePage() {
   }
 
   return (
-    <div className="login-shell" dir="rtl">
-      <div className="login-panel-left">
-        <div style={{ position: 'relative', textAlign: 'center' }}>
-          <div style={{
-            width: 64, height: 64, borderRadius: '50%',
-            background: 'rgba(255,255,255,0.2)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            margin: '0 auto 1.5rem',
-            fontSize: '2rem',
-          }}>
-            🚀
-          </div>
-          <h1 style={{ fontSize: 'clamp(1.5rem, 3vw, 2rem)', fontWeight: 700, marginBottom: '0.75rem' }}>
-            تنشيط الحساب
-          </h1>
-          <p style={{ fontSize: 'var(--font-sm)', opacity: 0.85, lineHeight: 1.7 }}>
-            قم بتعيين كلمة المرور للبدء في استخدام النظام
-          </p>
+    <div className="auth-shell" dir="rtl">
+      <div className="auth-card">
+        <div className="auth-logo">
+          <div className="auth-logo-dot" />
+          <span className="auth-logo-text">كُشُوف || Koshoof</span>
         </div>
-      </div>
 
-      <div className="login-panel-right">
-        <div className="login-form-card">
-          <h2 style={{ fontSize: 'var(--font-2xl)', fontWeight: 700, marginBottom: '0.5rem' }}>
-            تنشيط الحساب
-          </h2>
-          <p className="text-muted text-sm" style={{ marginBottom: 'var(--gap-lg)' }}>
-            أدخل رقم هاتفك أو بريدك الإلكتروني المسجل
-          </p>
+        <h2>تنشيط الحساب</h2>
+        <p className="auth-sub">
+          سجّل بياناتك لأول مرة وابدأ في استخدام النظام
+        </p>
 
-          {success ? (
-            <div style={{
-              background: '#ECFDF5',
-              border: '1px solid #A7F3D0',
-              borderRadius: 'var(--radius-md)',
-              padding: '1.5rem',
-              color: '#065F46',
-              textAlign: 'center'
-            }}>
-              <div style={{ fontSize: '2rem', marginBottom: '1rem' }}>✅</div>
-              <p>تم تنشيط حسابك بنجاح! جارٍ تحويلك لصفحة الدخول...</p>
+        {success ? (
+          <div className="auth-success">
+            <p>تم تنشيط حسابك بنجاح</p>
+            <p>جارٍ تحويلك لصفحة الدخول...</p>
+          </div>
+        ) : (
+          <form onSubmit={submit}>
+            <div className="form-group">
+              <label className="form-label">الهاتف أو البريد الإلكتروني</label>
+              <input
+                className="form-input"
+                required
+                value={identifier}
+                onChange={e => setIdentifier(e.target.value)}
+                placeholder="010XXXXXXXX أو بريد إلكتروني"
+              />
             </div>
-          ) : (
-            <form onSubmit={submit} className="form-grid">
-              <div className="form-group">
-                <label className="form-label">الهاتف أو البريد</label>
-                <input
-                  className="form-input"
-                  required
-                  value={identifier}
-                  onChange={e => setIdentifier(e.target.value)}
-                  placeholder="010XXXXXXXX أو بريد إلكتروني"
-                />
-              </div>
 
-              <div className="form-group">
-                <label className="form-label">كلمة المرور الجديدة</label>
+            <div className="form-group">
+              <label className="form-label">كلمة المرور الجديدة</label>
+              <div style={{ position: 'relative', direction: 'rtl' }}>
                 <input
                   className="form-input"
-                  type="password"
+                  type={showPw ? 'text' : 'password'}
                   required
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   placeholder="••••••••"
+                  style={{
+                    width: '100%',
+                    paddingRight: '16px',
+                    paddingLeft: '44px',
+                    textAlign: 'right',
+                  }}
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPw(p => !p)}
+                  tabIndex={-1}
+                  aria-label={showPw ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                  style={{
+                    position: 'absolute',
+                    left: '12px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    padding: 0,
+                    color: '#9ca3af',
+                  }}
+                >
+                  {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
               </div>
+            </div>
 
-              <div className="form-group">
-                <label className="form-label">تأكيد كلمة المرور</label>
+            <div className="form-group">
+              <label className="form-label">تأكيد كلمة المرور</label>
+              <div style={{ position: 'relative', direction: 'rtl' }}>
                 <input
                   className="form-input"
-                  type="password"
+                  type={showConfirmPw ? 'text' : 'password'}
                   required
                   value={confirmPassword}
                   onChange={e => setConfirmPassword(e.target.value)}
                   placeholder="••••••••"
+                  style={{
+                    width: '100%',
+                    paddingRight: '16px',
+                    paddingLeft: '44px',
+                    textAlign: 'right',
+                  }}
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPw(p => !p)}
+                  tabIndex={-1}
+                  aria-label={showConfirmPw ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                  style={{
+                    position: 'absolute',
+                    left: '12px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    padding: 0,
+                    color: '#9ca3af',
+                  }}
+                >
+                  {showConfirmPw ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
               </div>
+            </div>
 
-              {error && (
-                <div style={{
-                  background: '#FEF2F2',
-                  border: '1px solid #FECACA',
-                  borderRadius: 'var(--radius-md)',
-                  padding: '0.75rem',
-                  color: 'var(--color-error)',
-                  fontSize: 'var(--font-sm)',
-                }}>
-                  {error}
-                </div>
-              )}
-
-              <button
-                type="submit"
-                className="btn btn-primary btn-full"
-                disabled={loading}
-                style={{ padding: '0.75rem' }}
-              >
-                {loading ? <div className="spinner" style={{ width: 18, height: 18, borderWidth: 2 }} /> : 'تنشيط'}
-              </button>
-
-              <div style={{ textAlign: 'center', marginTop: '1rem' }}>
-                <Link to="/login" className="text-primary text-sm" style={{ textDecoration: 'none' }}>
-                  العودة لتسجيل الدخول
-                </Link>
+            {error && (
+              <div className="form-error" style={{ marginBottom: 'var(--gap-sm)', textAlign: 'start' }}>
+                {error}
               </div>
-            </form>
-          )}
-        </div>
+            )}
+
+            <button
+              type="submit"
+              className="btn btn-primary btn-full"
+              disabled={loading}
+              style={{ padding: '0.75rem' }}
+            >
+              {loading ? <div className="spinner" style={{ width: 18, height: 18, borderWidth: 2 }} /> : 'تنشيط'}
+            </button>
+
+            <div style={{ textAlign: 'center', marginTop: 'var(--gap-md)' }}>
+              <Link to="/login" className="text-primary text-sm" style={{ textDecoration: 'none', fontWeight: 500 }}>
+                العودة لتسجيل الدخول
+              </Link>
+            </div>
+          </form>
+        )}
       </div>
     </div>
   )

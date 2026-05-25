@@ -4,7 +4,6 @@ import { getStudentProfile, updateStudent, uploadStudentPhoto, deleteStudentPhot
 import { useLang } from '../../context/LangContext'
 import { useAuth } from '../../context/AuthContext'
 import { formatNumber, formatPercent } from '../../utils/format'
-import { sounds } from '../../utils/sounds'
 import { resolveImageUrl } from '../../utils/imageUrl'
 import type { StudentProfile } from '../../types'
 import Select from '../../components/ui/Select'
@@ -24,7 +23,7 @@ export default function StudentProfilePage() {
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [success, setSuccess] = useState('')
-  const [form, setForm] = useState({ full_name: '', student_code: '', email: '', student_phone: '', parent_phone: '', year: '', bio: '', photo_url: '', notification_email: '' })
+  const [form, setForm] = useState({ full_name: '', student_code: '', email: '', student_phone: '', parent_phone: '', year: '', bio: '', photo_url: '' })
 
   const [tgCodes, setTgCodes] = useState<{ student_code: string, parent_code: string } | null>(null)
 
@@ -43,10 +42,9 @@ export default function StudentProfilePage() {
           year: res.data.year || 'first',
           bio: res.data.bio || '',
           photo_url: res.data.photo_url || '',
-          notification_email: res.data.notification_email || '',
         })
       })
-      .catch(() => { setError(t('failed_load_profile') || 'Failed to load profile'); sounds.error() })
+      .catch(() => { setError(t('failed_load_profile') || 'Failed to load profile') })
       .finally(() => setLoading(false))
   }, [id, t])
 
@@ -69,30 +67,29 @@ export default function StudentProfilePage() {
         year: form.year,
         bio: form.bio || null,
         photo_url: form.photo_url || null,
-        notification_email: form.notification_email || null,
       } as any)
       const res = await getStudentProfile(id)
       setStudent(res.data)
       setShowEditModal(false)
-      setSuccess('تم تحديث بيانات الطالب بنجاح'); sounds.success()
+      setSuccess('تم تحديث بيانات الطالب بنجاح')
       setTimeout(() => setSuccess(''), 3000)
     } catch (err: unknown) {
       setError('حدث خطأ أثناء التحديث')
-      sounds.error()
+      
     } finally { setSaving(false) }
   }
 
   const handleRemovePhoto = async () => {
     if (!id) return
-    sounds.click(); setSuccess(''); setError('')
+    setSuccess(''); setError('')
     try {
       await deleteStudentPhoto(id)
       const res = await getStudentProfile(id)
       setStudent(res.data)
       setForm(prev => ({ ...prev, photo_url: res.data.photo_url || '' }))
-      setSuccess('photo_done'); sounds.success()
+      setSuccess('photo_done')
       setTimeout(() => setSuccess(''), 2000)
-    } catch (err: any) { setError(err?.response?.data?.detail || 'Removal failed'); sounds.error() }
+    } catch (err: any) { setError(err?.response?.data?.detail || 'Removal failed') }
   }
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -103,10 +100,10 @@ export default function StudentProfilePage() {
       const res = await uploadStudentPhoto(id, file)
       setForm(prev => ({ ...prev, photo_url: res.data.photo_url }))
       if (student) setStudent({ ...student, photo_url: res.data.photo_url })
-      setSuccess('photo_done'); sounds.success()
+      setSuccess('photo_done')
       setTimeout(() => setSuccess(''), 2000)
     } catch (err: any) {
-      setError(err?.response?.data?.detail || 'Photo upload failed'); sounds.error()
+      setError(err?.response?.data?.detail || 'Photo upload failed')
     } finally { setUploading(false); e.target.value = '' }
   }
 
@@ -122,9 +119,9 @@ export default function StudentProfilePage() {
     <div className="page active student-profile-redesign">
       <div className="profile-actions">
         {canEdit && (
-          <button className="btn btn-primary" style={{ background: 'var(--color-success)', borderColor: 'var(--color-success)' }} onClick={() => { sounds.click(); setShowEditModal(true) }}>تعديل البيانات</button>
+          <button className="btn btn-primary" style={{ background: 'var(--color-success)', borderColor: 'var(--color-success)' }} onClick={() => { setShowEditModal(true) }}>تعديل البيانات</button>
         )}
-        <button className="btn btn-secondary" onClick={() => { sounds.click(); navigate(-1) }}>رجوع</button>
+        <button className="btn btn-secondary" onClick={() => { navigate(-1) }}>رجوع</button>
       </div>
 
       {showEditModal && (
@@ -164,10 +161,6 @@ export default function StudentProfilePage() {
                     ]}
                     required
                   />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">بريد الإشعارات</label>
-                  <input type="email" className="form-input" value={form.notification_email} onChange={e => setForm({ ...form, notification_email: e.target.value })} />
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
@@ -254,7 +247,7 @@ export default function StudentProfilePage() {
                 <span className="detail-label">{isRTL ? 'تيليجرام الطالب' : 'Student Telegram'}</span>
                 <span className="detail-value">
                   {student.telegram_student_id ? (
-                    <span style={{ color: 'var(--color-success)' }}>{isRTL ? 'موثق ✓' : 'Verified ✓'}</span>
+                    <span style={{ color: 'var(--color-success)' }}>{isRTL ? 'موثق' : 'Verified'}</span>
                   ) : student.student_telegram_chat_id ? (
                     <span style={{ color: 'var(--color-info)' }}>{isRTL ? 'مرتبط (قديم)' : 'Linked (Legacy)'}</span>
                   ) : (isRTL ? 'غير مرتبط' : 'Not Linked')}
@@ -264,7 +257,7 @@ export default function StudentProfilePage() {
                 <span className="detail-label">{isRTL ? 'تيليجرام ولي الأمر' : 'Parent Telegram'}</span>
                 <span className="detail-value">
                   {student.telegram_parent_id ? (
-                    <span style={{ color: 'var(--color-success)' }}>{isRTL ? 'موثق ✓' : 'Verified ✓'}</span>
+                    <span style={{ color: 'var(--color-success)' }}>{isRTL ? 'موثق' : 'Verified'}</span>
                   ) : student.parent_telegram_chat_id ? (
                     <span style={{ color: 'var(--color-info)' }}>{isRTL ? 'مرتبط (قديم)' : 'Linked (Legacy)'}</span>
                   ) : (isRTL ? 'غير مرتبط' : 'Not Linked')}
@@ -286,7 +279,7 @@ export default function StudentProfilePage() {
                 <span>درجات الطالب</span>
                 <button
                   className="btn btn-ghost btn-sm"
-                  onClick={() => { sounds.click(); navigate(`/grades?studentId=${id}`) }}
+                  onClick={() => { navigate(`/grades?studentId=${id}`) }}
                   style={{ color: 'var(--accent-400)', fontSize: 13, padding: '4px 8px' }}
                 >
                   عرض الكل
@@ -380,7 +373,7 @@ export default function StudentProfilePage() {
               <span>سجل الحضور الأخير</span>
               <button
                 className="btn btn-ghost btn-sm"
-                onClick={() => { sounds.click(); navigate(`/attendance?studentId=${id}`) }}
+                onClick={() => { navigate(`/attendance?studentId=${id}`) }}
                 style={{ color: 'var(--accent-400)', fontSize: 13, padding: '4px 8px' }}
               >
                 عرض الكل

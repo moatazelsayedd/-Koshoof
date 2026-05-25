@@ -1,6 +1,6 @@
-'use strict';
+﻿'use strict';
 
-const { app, BrowserWindow, ipcMain, dialog, session } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, session, shell } = require('electron');
 const path = require('path');
 const { spawn } = require('child_process');
 const http = require('http');
@@ -26,7 +26,7 @@ function getOrCreateStoreKey() {
 function createSafeStore() {
   const Store = require('electron-store');
   const userData = app.getPath('userData');
-  const storeName = 'attendai-license';
+  const storeName = 'koshoof-license';
   const configFile = path.join(userData, `${storeName}.json`);
   const keyPath = path.join(userData, '.store_key');
 
@@ -92,7 +92,7 @@ function initLogger() {
     try { fs.appendFileSync(_logPath, line + '\n'); } catch (_) { }
   }
   _logBuffer = [];
-  log(`=== AttendAI Launch === pid=${process.pid} electron=${process.versions.electron}`);
+  log(`=== كُشُوف || Koshoof Launch === pid=${process.pid} electron=${process.versions.electron}`);
   log(`userData   : ${app.getPath('userData')}`);
   log(`isPackaged : ${app.isPackaged}`);
   log(`resourcesPath: ${process.resourcesPath || 'n/a'}`);
@@ -128,6 +128,7 @@ let backendProcess = null;
 let backendPort = null;
 let heartbeatTimer = null;
 let activationSucceeded = false;
+let lastHeartbeatWasSuccess = false;
 let _mainWindowEverShown = false;  // prevents window-all-closed guard from blocking quit
 let _backendLaunched = false;      // prevents double launchBackend
 let frontendHttpsServer = null;
@@ -154,8 +155,8 @@ function getResourcePath(...segments) {
 }
 
 const BACKEND_EXE = app.isPackaged
-  ? getResourcePath('backend', 'attendai_backend.exe')
-  : path.join(__dirname, '..', 'backend', 'dist', 'attendai_backend.exe');
+  ? getResourcePath('backend', 'koshoof_backend.exe')
+  : path.join(__dirname, '..', 'backend', 'dist', 'koshoof_backend.exe');
 
 // Dev: run live Python backend (picks up source fixes without PyInstaller rebuild)
 const BACKEND_DEV_DIR = path.join(__dirname, '..', 'backend');
@@ -249,11 +250,17 @@ async function launchBackend() {
   const secretKey = getOrCreateSecretKey();
   const uploadsDir = path.join(app.getPath('userData'), 'uploads', 'profiles');
   const backendEnv = {
-    ...process.env,
     PORT: String(backendPort),
     SECRET_KEY: secretKey,
-    ATTENDAI_FEATURES_PATH: getFeaturesPath(),
+    KOSHOOF_FEATURES_PATH: getFeaturesPath(),
     UPLOAD_PROFILES_DIR: uploadsDir,
+    // System vars required by Python runtime
+    PATH: process.env.PATH,
+    SYSTEMROOT: process.env.SYSTEMROOT,
+    TEMP: process.env.TEMP,
+    TMP: process.env.TMP,
+    LOCALAPPDATA: process.env.LOCALAPPDATA,
+    APPDATA: process.env.APPDATA,
   };
 
   if (USE_DEV_PYTHON_BACKEND) {
@@ -293,7 +300,7 @@ async function launchBackend() {
         `See launch.log at: ${_logPath}`,
       ].join('\n');
       log(`launchBackend: ABORT — exe not found`);
-      dialog.showErrorBox('AttendAI — خطأ في التشغيل', msg);
+      dialog.showErrorBox('كُشُوف || Koshoof — خطأ في التشغيل', msg);
       app.quit();
       return;
     }
@@ -442,14 +449,14 @@ function createWindow() {
 
   mainWindow = new BrowserWindow({
     width: 1280, height: 800, minWidth: 800, minHeight: 600,
-    title: 'AttendAI — نظام حضور الطلاب',
+    title: 'كُشُوف || Koshoof',
     icon: path.join(__dirname, 'assets', 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      allowRunningInsecureContent: false,
       webSecurity: false,
-      allowRunningInsecureContent: true,
     },
     show: false,
     backgroundColor: '#0a0a0a',
@@ -480,6 +487,9 @@ function createWindow() {
 ipcMain.handle('get-backend-port', () => backendPort);
 ipcMain.handle('get-version', () => app.getVersion());
 ipcMain.handle('get-device-id', () => getDeviceId());
+ipcMain.handle('open-whatsapp', () => {
+  shell.openExternal('https://api.whatsapp.com/send?phone=201147720515');
+});
 ipcMain.handle('get-checkin-base-url', () => {
   return `https://${getLocalIP()}:${frontendHttpsPort}`;
 });
@@ -511,12 +521,37 @@ ipcMain.handle('activate-license', async (_event, rawCode) => {
     store.set('plan', response.plan);
     store.set('expiresAt', response.expires_at);
     activationSucceeded = true;
-    if (activationWindow && !activationWindow.isDestroyed()) activationWindow.close();
+
+    // ── Check if JWT features are all zero — force heartbeat ──────
+    let jwtFeaturesEmpty = false;
     try {
-      await runHeartbeat();
-    } catch (hbErr) {
-      log(`activate-license: Warning heartbeat failed — ${hbErr.message}`);
+      const payload = JSON.parse(Buffer.from(response.access_token.split('.')[1], 'base64').toString('utf-8'));
+      const f = payload.features;
+      jwtFeaturesEmpty = !f || Object.values(f).every(v => v === false || v === 0);
+    } catch (_) { /* ignore decode errors */ }
+
+    if (jwtFeaturesEmpty) {
+      log('activate-license: JWT features are empty — forcing heartbeat for real features');
+      try {
+        await runHeartbeat();
+      } catch (hbErr) {
+        log(`activate-license: Heartbeat failed after activation — ${hbErr.message}`);
+        dialog.showErrorBox(
+          'كُشُوف || Koshoof — تعذر تحميل المميزات',
+          'تعذر تحميل المميزات — تأكد من الاتصال بالإنترنت وأعد تشغيل البرنامج'
+        );
+        app.quit();
+        return { success: false, error: 'Heartbeat failed after activation' };
+      }
+    } else {
+      try {
+        await runHeartbeat();
+      } catch (hbErr) {
+        log(`activate-license: Warning heartbeat failed — ${hbErr.message}`);
+      }
     }
+
+    if (activationWindow && !activationWindow.isDestroyed()) activationWindow.close();
     await launchBackend();
     createWindow();
     startHeartbeat();
@@ -540,7 +575,7 @@ function getJwtExp(token) {
 }
 
 function getFeaturesPath() {
-  return path.join(app.getPath('userData'), 'attendai_features.json');
+  return path.join(app.getPath('userData'), 'koshoof_features.json');
 }
 
 function normalizeLicenseFeatures(features) {
@@ -567,7 +602,15 @@ function writeFeaturesFile(features) {
   try {
     const filePath = getFeaturesPath();
     const normalized = normalizeLicenseFeatures(features);
-    fs.writeFileSync(filePath, JSON.stringify(normalized, null, 2), 'utf-8');
+    const crypto = require('crypto');
+    const secretKey = getOrCreateSecretKey();
+    const featuresStr = JSON.stringify(normalized, Object.keys(normalized).sort());
+    const hmac = crypto
+      .createHmac('sha256', secretKey)
+      .update(featuresStr)
+      .digest('hex');
+    const payload = { ...normalized, _hmac: hmac };
+    fs.writeFileSync(filePath, JSON.stringify(payload, null, 2), 'utf-8');
     log(`writeFeaturesFile: Wrote active features to ${filePath}`);
   } catch (err) {
     log(`writeFeaturesFile: ERROR — ${err.message}`);
@@ -595,6 +638,7 @@ function wipeLicenseData() {
   store.delete('trustedServerTime');
   store.delete('timeTampered');
   store.delete('tokenVersion');
+  store.delete('tenantSuspended');
   deleteFeaturesFile();
   activationSucceeded = false;
   log('wipeLicenseData: Secure storage cleared.');
@@ -679,9 +723,11 @@ async function checkLicense() {
     if (!refreshResult) {
       log('checkLicense: Refresh failed. Must re-activate or connect online.');
       // If refresh failed because of suspension
-      if (store.get('tenantSuspended')) {
+      if (store.get('tenantSuspended') && !lastHeartbeatWasSuccess) {
         return 'suspended';
       }
+      // Stale flag from previous session — clear it
+      store.delete('tenantSuspended');
       // attemptRefresh wipes if 401/403. Otherwise it's a network error.
       // Since it's expired/tampered, we CANNOT allow grace period.
       return store.get('licenseToken') ? 'offline_blocked' : 'activate';
@@ -725,6 +771,8 @@ async function checkLicense() {
     store.set('lastHeartbeat', now);
     store.set('trustedServerTime', new Date(result.server_time).getTime());
     store.set('timeTampered', false);
+    store.set('tenantSuspended', false);
+    lastHeartbeatWasSuccess = true;
     if (result.features) {
       writeFeaturesFile(result.features);
     }
@@ -733,6 +781,7 @@ async function checkLicense() {
 
   } catch (e) {
     log(`checkLicense: heartbeat threw — ${e.message}`);
+    lastHeartbeatWasSuccess = false;
     
     // Check for suspended tenant
     if (e.message.includes('TENANT_SUSPENDED') || e.message.includes('suspended')) {
@@ -791,7 +840,7 @@ function showActivationWindow() {
   return new Promise((resolve) => {
     activationWindow = new BrowserWindow({
       width: 520, height: 640, resizable: false,
-      title: 'AttendAI — تفعيل البرنامج',
+      title: 'كُشُوف || Koshoof — تفعيل البرنامج',
       icon: path.join(__dirname, 'assets', 'icon.png'),
       webPreferences: {
         preload: path.join(__dirname, 'activation-preload.js'),
@@ -825,14 +874,14 @@ async function runHeartbeat() {
     const refreshOk = await attemptRefresh();
     if (!refreshOk) {
       log('runHeartbeat: Refresh failed. Token is dead.');
-      if (store.get('tenantSuspended')) {
+      if (store.get('tenantSuspended') && !lastHeartbeatWasSuccess) {
          dialog.showErrorBox(
-           'AttendAI — تم تعليق الاشتراك',
+           'كُشُوف || Koshoof — تم تعليق الاشتراك',
            'تم تعليق الاشتراك الخاص بالمؤسسة. يرجى التواصل مع الإدارة أو الدعم الفني لتفعيل الخدمة.'
          );
          app.quit();
       } else if (!store.get('licenseToken')) {
-         dialog.showErrorBox('AttendAI — انتهت صلاحية الجلسة', 'انتهت صلاحية الجلسة أو تم سحب الثقة عن هذا الجهاز. يرجى تسجيل الدخول مجدداً.');
+         dialog.showErrorBox('كُشُوف || Koshoof — انتهت صلاحية الجلسة', 'انتهت صلاحية الجلسة أو تم سحب الثقة عن هذا الجهاز. يرجى تسجيل الدخول مجدداً.');
          app.quit();
       }
       return;
@@ -851,6 +900,8 @@ async function runHeartbeat() {
     if (result.valid) {
       store.set('lastHeartbeat', Date.now());
       store.set('trustedServerTime', new Date(result.server_time).getTime());
+      store.set('tenantSuspended', false);
+      lastHeartbeatWasSuccess = true;
       if (result.time_tamper_detected) {
         log('runHeartbeat: WARNING server flagged time tamper!');
       }
@@ -861,12 +912,13 @@ async function runHeartbeat() {
     }
   } catch (e) {
     log(`runHeartbeat: failed — ${e.message}`);
+    lastHeartbeatWasSuccess = false;
     
     if (e.message.includes('TENANT_SUSPENDED') || e.message.includes('suspended')) {
       log('runHeartbeat: Tenant suspended in background. Wiping and locking.');
       wipeLicenseData();
       dialog.showErrorBox(
-        'AttendAI — تم تعليق الاشتراك',
+        'كُشُوف || Koshoof — تم تعليق الاشتراك',
         'تم تعليق الاشتراك الخاص بالمؤسسة. يرجى التواصل مع الإدارة أو الدعم الفني لتفعيل الخدمة.'
       );
       app.quit();
@@ -885,7 +937,7 @@ async function runHeartbeat() {
     ) {
       log('runHeartbeat: Authentication rejected. Wiping license.');
       wipeLicenseData();
-      dialog.showErrorBox('AttendAI — الوصول مرفوض', 'تم سحب الثقة عن هذا الجهاز أو انتهت صلاحية الجلسة. سيتم إغلاق البرنامج.');
+      dialog.showErrorBox('كُشُوف || Koshoof — الوصول مرفوض', 'تم سحب الثقة عن هذا الجهاز أو انتهت صلاحية الجلسة. سيتم إغلاق البرنامج.');
       app.quit();
     }
   }
@@ -996,7 +1048,7 @@ app.whenReady().then(async () => {
       responseHeaders: {
         ...details.responseHeaders,
         'Content-Security-Policy': [
-          "default-src 'self' 'unsafe-inline' file: data: http://127.0.0.1:* https://*.hf.space"
+          "default-src 'self' 'unsafe-inline' file: data: blob: http://127.0.0.1:* https://*.hf.space"
         ],
       },
     });
@@ -1035,7 +1087,7 @@ app.whenReady().then(async () => {
   if (licenseStatus === 'suspended') {
     log('ABORT: license suspended');
     dialog.showErrorBox(
-      'AttendAI — تم تعليق الاشتراك', 
+      'كُشُوف || Koshoof — تم تعليق الاشتراك', 
       'تم تعليق الاشتراك الخاص بالمؤسسة. يرجى التواصل مع الإدارة أو الدعم الفني لتفعيل الخدمة.'
     );
     app.quit();
@@ -1044,7 +1096,7 @@ app.whenReady().then(async () => {
 
   if (licenseStatus === 'offline_blocked') {
     log('ABORT: offline access blocked due to tampering or expiration');
-    dialog.showErrorBox('AttendAI — اتصال مطلوب', 'انتهت صلاحية الجلسة محلياً أو تم اكتشاف تلاعب بالوقت. يرجى الاتصال بالإنترنت لإعادة التوثيق.');
+    dialog.showErrorBox('كُشُوف || Koshoof — اتصال مطلوب', 'انتهت صلاحية الجلسة محلياً أو تم اكتشاف تلاعب بالوقت. يرجى الاتصال بالإنترنت لإعادة التوثيق.');
     app.quit();
     return;
   }
@@ -1060,7 +1112,7 @@ app.whenReady().then(async () => {
     log('grace period active — showing offline warning');
     dialog.showMessageBox(null, {
       type: 'warning',
-      title: 'AttendAI — وضع عدم الاتصال',
+      title: 'كُشُوف || Koshoof — وضع عدم الاتصال',
       message: 'لم نتمكن من التحقق من الترخيص (لا يوجد اتصال بالإنترنت).\nالبرنامج سيعمل في وضع الأوف لاين لمدة أقصاها 48 ساعة.',
       buttons: ['حسناً'],
     });
@@ -1079,7 +1131,7 @@ app.whenReady().then(async () => {
   } catch (err) {
     log(`FATAL launchBackend/createWindow: ${err.message}\n${err.stack}`);
     dialog.showErrorBox(
-      'AttendAI — فشل التشغيل',
+      'كُشُوف || Koshoof — فشل التشغيل',
       `فشل تشغيل الـ Backend:\n${err.message}\n\nراجع ملف التشخيص:\n${_logPath}`
     );
     app.quit();

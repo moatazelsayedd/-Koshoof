@@ -17,6 +17,7 @@ class Session(Base):
 
     id           = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     course_id    = Column(String(36), ForeignKey("courses.id"),  nullable=False)
+    group_id     = Column(String(36), ForeignKey("groups.id"),   nullable=True)
     created_by   = Column(String(36), ForeignKey("users.id"),    nullable=False)
     updated_by   = Column(String(36), ForeignKey("users.id"),    nullable=True)
 
@@ -39,5 +40,6 @@ class Session(Base):
 
     # Relationships
     course             = relationship("Course",     back_populates="sessions")
+    group              = relationship("Group",      backref="sessions", foreign_keys=[group_id])
     created_by_user    = relationship("User",       back_populates="sessions", foreign_keys=[created_by])
     attendance_records = relationship("Attendance", back_populates="session")

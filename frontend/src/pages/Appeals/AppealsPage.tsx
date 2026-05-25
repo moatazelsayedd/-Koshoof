@@ -12,7 +12,6 @@ import {
 import { getCourses } from '../../api/courses'
 import { useAuth } from '../../context/AuthContext'
 import { useLang } from '../../context/LangContext'
-import { sounds } from '../../utils/sounds'
 import type { Course } from '../../types'
 import Select from '../../components/ui/Select'
 
@@ -164,7 +163,7 @@ export default function AppealsPage() {
         reason: submitForm.reason,
         proof_url: submitForm.proof_url || undefined,
       })
-      sounds.success()
+      
       setSuccess(isRTL ? 'تم تقديم التظلم بنجاح.' : 'Appeal submitted successfully.')
       setShowSubmitModal(false)
       setSubmitForm({ course_id: '', session_id: '', appeal_type: 'absence', reason: '', proof_url: '' })
@@ -177,7 +176,7 @@ export default function AppealsPage() {
       } else {
         setError(detail || (isRTL ? 'فشل تقديم التظلم.' : 'Failed to submit appeal.'))
       }
-      sounds.error()
+      
     } finally {
       setSubmitting(false)
     }
@@ -192,7 +191,7 @@ export default function AppealsPage() {
     setSubmitting(true); setError(''); setSuccess('')
     try {
       await respondToAppeal(reviewAppeal.id, { status: appealStatus, instructor_reason: reviewReason })
-      sounds.success()
+      
       setSuccess(
         appealStatus === 'approved'
           ? (isRTL ? 'تم قبول التظلم وتحديث سجل الحضور تلقائياً.' : 'Appeal approved. Attendance updated automatically.')
@@ -202,7 +201,7 @@ export default function AppealsPage() {
       setReviewReason('')
       loadData()   // refresh list so attendance_status reflects the change
     } catch (err: any) {
-      setError(err?.response?.data?.detail || 'Failed to review appeal'); sounds.error()
+      setError(err?.response?.data?.detail || 'Failed to review appeal')
     } finally {
       setSubmitting(false)
     }
@@ -258,7 +257,7 @@ export default function AppealsPage() {
             />
           )}
           {isStudent && (
-            <button className="btn btn-primary" onClick={() => { sounds.click(); setShowSubmitModal(true) }}>
+            <button className="btn btn-primary" onClick={() => { setShowSubmitModal(true) }}>
               {t('appeals_submit' as any)}
             </button>
           )}
@@ -312,14 +311,14 @@ export default function AppealsPage() {
                     </td>
                     <td style={{ padding: '12px 16px', whiteSpace: 'nowrap' }}>
                       {!isStudent && ap.status === 'pending' ? (
-                        <button className="btn btn-secondary btn-sm" onClick={() => { sounds.click(); setReviewAppeal(ap); setReviewReason('') }}>
+                        <button className="btn btn-secondary btn-sm" onClick={() => { setReviewAppeal(ap); setReviewReason('') }}>
                           {t('review_appeal' as any)}
                         </button>
                       ) : (
                         <button
                           className="btn btn-ghost btn-sm"
                           style={{ opacity: 0.8, paddingInline: 0, cursor: 'pointer' }}
-                          onClick={() => { sounds.click(); setReviewAppeal(ap); setReviewReason(ap.instructor_reason || '') }}
+                          onClick={() => { setReviewAppeal(ap); setReviewReason(ap.instructor_reason || '') }}
                         >
                           {ap.status !== 'pending' ? t('reviewed' as any) : t('pending_verification' as any)}
                         </button>
@@ -335,7 +334,7 @@ export default function AppealsPage() {
 
       {/* ── Student Submit Modal ── */}
       {showSubmitModal && createPortal(
-        <div className="modal-backdrop" onClick={() => { sounds.click(); setShowSubmitModal(false) }}>
+        <div className="modal-backdrop" onClick={() => { setShowSubmitModal(false) }}>
           <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: 800, width: '94vw', padding: 'var(--gap-lg)' }}>
             <h2 style={{ fontSize: 20, marginBottom: 20 }}>{t('appeals_submit' as any)}</h2>
 
@@ -375,14 +374,13 @@ export default function AppealsPage() {
               {/* Inline eligibility warning */}
               {sessionEligibilityWarning && (
                 <div className="notice-err" style={{ marginBottom: 12, padding: '8px 12px', fontSize: 13 }}>
-                  ⚠ {sessionEligibilityWarning}
+                  {sessionEligibilityWarning}
                 </div>
               )}
 
               {/* Eligible badge if session is OK */}
               {chosenSession?.is_eligible && (
                 <div style={{ marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--c-green)' }}>
-                  <span>✓</span>
                   <span>{isRTL ? 'هذه الجلسة مؤهلة لتقديم التظلم.' : 'This session is eligible for a grievance.'}</span>
                   <AttendanceBadge status={chosenSession.attendance_status} />
                 </div>
@@ -448,7 +446,7 @@ export default function AppealsPage() {
 
       {/* ── Appeal Details / Review Modal ── */}
       {reviewAppeal && createPortal(
-        <div className="modal-backdrop" onClick={() => { sounds.click(); setReviewAppeal(null) }}>
+        <div className="modal-backdrop" onClick={() => { setReviewAppeal(null) }}>
           <div className="modal-content animate-slide-up" onClick={e => e.stopPropagation()} style={{ maxWidth: 1000, width: '94vw', padding: 'var(--gap-xl)' }}>
             <h2 style={{ fontSize: 'var(--font-lg)', fontWeight: 600, marginBottom: 20 }}>
               {reviewAppeal.status === 'pending' ? t('review_appeal' as any) : t('view_appeal_details' as any)}
@@ -527,8 +525,8 @@ export default function AppealsPage() {
                 color: 'var(--c-green)',
               }}>
                 {isRTL
-                  ? '✓ عند القبول: سيتم تحديث سجل الحضور إلى "حاضر" تلقائياً في نفس العملية.'
-                  : '✓ On approval: Attendance will be automatically updated to "Present" atomically.'}
+                  ? 'عند القبول: سيتم تحديث سجل الحضور إلى "حاضر" تلقائياً في نفس العملية.'
+                  : 'On approval: Attendance will be automatically updated to "Present" atomically.'}
               </div>
             )}
 

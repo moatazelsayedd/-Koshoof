@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
-import { UserPlus, Users, Trash2 } from 'lucide-react'
+import { UserPlus, Users, Trash2, KeyRound, RefreshCw } from 'lucide-react'
 import { client } from '../api/client'
 import type { User, UserRole } from '../types'
 import { useLang } from '../context/LangContext'
+import { useAuth } from '../context/AuthContext'
 import Select from '../components/ui/Select'
 
 export default function UsersPage() {
+  const { user: currentUser } = useAuth()
   const [users, setUsers]       = useState<User[]>([])
   const [loading, setLoading]   = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -15,6 +17,9 @@ export default function UsersPage() {
   const { te } = useLang()
   const [saving, setSaving] = useState(false)
   const [error, setError]   = useState('')
+  const [resetId, setResetId]     = useState<string | null>(null)
+  const [resetPw, setResetPw]     = useState('')
+  const [resetting, setResetting] = useState(false)
 
   const load = () => {
     setLoading(true)
@@ -42,6 +47,26 @@ export default function UsersPage() {
     setUsers(u => u.map(x => x.id === id ? { ...x, is_active: false } : x))
   }
 
+  const activate = async (id: string) => {
+    if (!confirm('إعادة تفعيل هذا المستخدم؟')) return
+    await client.put(`/auth/users/${id}/activate`)
+    setUsers(u => u.map(x => x.id === id ? { ...x, is_active: true } : x))
+  }
+
+  const resetPassword = async () => {
+    if (!resetId || !resetPw) return
+    setResetting(true)
+    try {
+      await client.put(`/auth/users/${resetId}/password`, { new_password: resetPw })
+      setResetId(null)
+      setResetPw('')
+    } catch (err: any) {
+      setError(te(err.response?.data?.detail))
+    } finally {
+      setResetting(false)
+    }
+  }
+
   const roleLabel: Record<string, string> = {
     teacher: 'معلم', ta: 'مساعد تدريس', student: 'طالب',
   }
@@ -51,11 +76,13 @@ export default function UsersPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">إدارة المستخدمين</h1>
-          <p className="page-subtitle">إضافة مساعدين وإدارة الحسابات (للمعلم فقط)</p>
+          <p className="page-subtitle">إضافة مساعدين وإدارة الحسابات</p>
         </div>
-        <button className="btn btn-primary" onClick={() => setShowForm(s => !s)}>
-          <UserPlus size={16} /> إضافة مستخدم
-        </button>
+        {currentUser?.role !== 'ta' && (
+          <button className="btn btn-primary" onClick={() => setShowForm(s => !s)}>
+            <UserPlus size={16} /> إضافة مستخدم
+          </button>
+        )}
       </div>
 
       {showForm && (
@@ -131,16 +158,64 @@ export default function UsersPage() {
                     </span>
                   </td>
                   <td>
-                    {u.is_active && (
-                      <button className="btn-icon" onClick={() => deactivate(u.id)} title="تعطيل">
-                        <Trash2 size={15} />
-                      </button>
-                    )}
+                    <div className="flex gap-sm" style={{ justifyContent: 'flex-start' }}>
+                      {currentUser?.role !== 'ta' && (currentUser?.role === 'admin' || u.role !== 'admin') && (
+                        <>
+                          <button className="btn-icon" onClick={() => setResetId(u.id)} title="تغيير كلمة المرور">
+                            <KeyRound size={15} />
+                          </button>
+                          {u.is_active && u.id !== currentUser?.id ? (
+                            <button className="btn-icon" onClick={() => deactivate(u.id)} title="تعطيل">
+                              <Trash2 size={15} />
+                            </button>
+                          ) : !u.is_active ? (
+                            <button className="btn-icon" onClick={() => activate(u.id)} title="إعادة تفعيل">
+                              <RefreshCw size={15} />
+                            </button>
+                          ) : null}
+                        </>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {resetId && (
+        <div
+          onClick={() => { setResetId(null); setResetPw(''); setError('') }}
+          style={{
+            position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999
+          }}
+        >
+          <div onClick={e => e.stopPropagation()} className="card" style={{ width: 360, padding: 24 }}>
+            <h3 style={{ marginBottom: 16 }}>تغيير كلمة المرور</h3>
+            <div className="form-group">
+              <label className="form-label">كلمة المرور الجديدة</label>
+              <input
+                className="form-input" type="password" autoFocus
+                minLength={8} value={resetPw}
+                onChange={e => setResetPw(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') resetPassword() }}
+              />
+              <p style={{ fontSize: 10, color: 'var(--c-text-3)', marginTop: 4 }}>
+                يجب أن تحتوي على 8 أحرف على الأقل
+              </p>
+            </div>
+            {error && <p className="form-error">{error}</p>}
+            <div className="flex gap-sm" style={{ marginTop: 16 }}>
+              <button className="btn btn-primary" onClick={resetPassword} disabled={resetting || resetPw.length < 8}>
+                {resetting ? 'جارٍ الحفظ…' : 'حفظ'}
+              </button>
+              <button className="btn btn-ghost" onClick={() => { setResetId(null); setResetPw(''); setError('') }}>
+                إلغاء
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

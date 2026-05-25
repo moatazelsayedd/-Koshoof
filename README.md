@@ -1,11 +1,11 @@
-# AttendAI — Smart Attendance System
+﻿# كُشُوف || Koshoof — Smart Attendance System
 
 Electron + FastAPI + React desktop application for managing student attendance, grades, quizzes, fees, and appeals.
 
 ## Architecture
 
 ```
-AttendAI
+كُشُوف || Koshoof
 ├── backend/     Python FastAPI (Uvicorn)
 ├── frontend/    React + Vite + TypeScript
 └── electron/    Electron desktop shell
@@ -54,7 +54,7 @@ Build every layer in sequence:
 # 1. Build backend (PyInstaller)
 cd backend
 .venv\Scripts\activate
-pyinstaller attendai_backend.spec --clean --noconfirm
+pyinstaller koshoof_backend.spec --clean --noconfirm
 
 # 2. Build frontend (Vite)
 cd ../frontend
@@ -65,7 +65,7 @@ cd ../electron
 npx electron-builder --win --publish never
 ```
 
-Output: `electron/dist/AttendAI Setup 1.0.0.exe`
+Output: `electron/dist/Koshoof Setup 1.0.0.exe`
 
 ### One-line build: `npm run build:all`
 
@@ -73,7 +73,7 @@ To add a build-all script, add this to `electron/package.json`:
 
 ```json
 "scripts": {
-  "build:all": "cd ../backend && .venv\\Scripts\\activate && pyinstaller attendai_backend.spec --clean --noconfirm && cd ../frontend && npm run build && cd ../electron && npx electron-builder --win --publish never"
+  "build:all": "cd ../backend && .venv\\Scripts\\activate && pyinstaller koshoof_backend.spec --clean --noconfirm && cd ../frontend && npm run build && cd ../electron && npx electron-builder --win --publish never"
 }
 ```
 

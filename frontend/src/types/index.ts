@@ -6,7 +6,8 @@ export type QuizParticipantStatus = 'pending' | 'graded' | 'absent' | 'excused'
 export type AppealStatus = 'pending' | 'approved' | 'rejected'
 export type SessionStatus = 'open' | 'closed'
 export type AttendanceStatus = 'present' | 'absent' | 'pending_verification'
-export type CheckInMethod = 'qr' | 'manual'
+export type AttendanceType = 'present' | 'makeup' | 'extra' | 'auto_absent'
+export type CheckInMethod = 'qr' | 'manual' | 'manual_by_doctor' | 'auto'
 export type TelegramLinkRole = 'student' | 'parent'
 
 // ── User ─────────────────────────────────────────────────────────────────────
@@ -29,7 +30,6 @@ export interface Student {
   full_name:                string
   student_code:             string
   email:                    string | null
-  notification_email?:    string | null
   student_phone?:           string | null
   parent_phone?:            string | null
   year:                     string | null
@@ -121,7 +121,6 @@ export interface StudentProfile {
   full_name:                string
   student_code:             string
   email:                    string | null
-  notification_email?:      string | null
   student_phone?:           string | null
   parent_phone?:            string | null
   year:                     string | null
@@ -308,4 +307,39 @@ export interface ImportResult {
   inserted:       string[]
   skipped:        { row: number; student_code?: string; reason: string }[]
   warnings:       { row: number; student_code?: string; message: string }[]
+}
+
+// ── Group ───────────────────────────────────────────────────────
+
+export interface Group {
+  id: string
+  name: string
+  subject_id: string
+  schedule: string | null
+  max_students: number
+  student_count: number
+  subject_name: string | null
+}
+
+export interface GroupStudent {
+  id: string
+  full_name: string
+  student_code: string
+  email: string | null
+  enrolled_at: string | null
+}
+
+export interface AttendanceSummary {
+  total_enrolled: number
+  present: number
+  makeup: number
+  extra: number
+  auto_absent: number
+  counted_present: number
+  absent_students: {
+    id: string
+    full_name: string
+    student_code: string
+    telegram_id: string | null
+  }[]
 }

@@ -1,7 +1,7 @@
 {
-  "name": "attendai-desktop",
+  "name": "koshoof-desktop",
   "version": "1.0.0",
-  "description": "AttendAI Desktop Application",
+  "description": "كُشُوف || Koshoof Desktop Application",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -16,8 +16,8 @@
     "electron-builder": "^24.0.0"
   },
   "build": {
-    "appId": "com.attendai.desktop",
-    "productName": "AttendAI",
+    "appId": "com.koshoof.desktop",
+    "productName": "كُشُوف || Koshoof",
     "win": {
       "target": "nsis",
       "icon": "assets/icon.png",
@@ -40,8 +40,8 @@
     ],
     "extraResources": [
       {
-        "from": "../backend/dist/attendai_backend.exe",
-        "to": "backend/attendai_backend.exe"
+        "from": "../backend/dist/koshoof_backend.exe",
+        "to": "backend/koshoof_backend.exe"
       },
       {
         "from": "../frontend/dist",

@@ -24,10 +24,12 @@ from app.models.student    import Student
 from app.models.session    import Session as SessionModel, SessionStatus
 from app.models.course     import Course
 from app.models.qr_token   import QRToken
+from app.models.group      import Group, StudentGroupEnrollment
 
 # Your existing auth dependency
 from app.dependencies import get_current_user
 from app.models.user import User, UserRole
+from app.models.course_assignment import StudentCourse
 
 # Schemas — your existing ones + new schemas.py
 from app.schemas.attendance import AttendanceOut
@@ -367,6 +369,65 @@ def qr_checkin(
             detail="لا يمكن تسجيل الحضور — الجلسة مغلقة"
         )
 
+    # 5b. Smart check-in logic for group-based sessions
+    group_check_result = None  # None = proceed normally, else = smart check-in result
+    if session.group_id:
+        enrolled_in_group = db.query(StudentGroupEnrollment).filter(
+            StudentGroupEnrollment.student_id == student.id,
+            StudentGroupEnrollment.group_id == session.group_id,
+        ).first()
+        if not enrolled_in_group:
+            # Student is NOT enrolled in this session's group
+            logger.info(f"[SMART-CHECKIN] Student {student.student_code} not in group {session.group_id} for session {session.id}")
+
+            # Check if student is enrolled in this subject at all
+            from app.models.course_assignment import StudentCourse
+            enrolled_in_subject = db.query(StudentCourse).filter(
+                StudentCourse.student_id == student.id,
+                StudentCourse.course_id == session.course_id,
+            ).first()
+            if not enrolled_in_subject:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="غير مسجل في هذه المادة"
+                )
+
+            # Check if student is enrolled in a DIFFERENT group for the same subject
+            other_enrollment = db.query(StudentGroupEnrollment).filter(
+                StudentGroupEnrollment.student_id == student.id,
+                StudentGroupEnrollment.subject_id == session.course_id,
+                StudentGroupEnrollment.group_id != session.group_id,
+            ).first()
+
+            if other_enrollment:
+                # Student is in a different group — check for unexcused absence this week
+                from datetime import timedelta, timezone
+                from app.models.attendance import Attendance as AttModel
+                week_ago = utc_now() - timedelta(days=7)
+
+                # Find closed sessions in the student's original group this week
+                absent_this_week = db.query(AttModel).join(
+                    SessionModel, AttModel.session_id == SessionModel.id
+                ).filter(
+                    AttModel.student_id == student.id,
+                    SessionModel.group_id == other_enrollment.group_id,
+                    SessionModel.status == SessionStatus.closed,
+                    SessionModel.closed_at >= week_ago,
+                    AttModel.status == AttendanceStatus.absent,
+                ).first()
+
+                group_check_result = {
+                    "type": "makeup" if absent_this_week else "extra",
+                    "original_group_id": other_enrollment.group_id,
+                }
+                logger.info(
+                    f"[SMART-CHECKIN] Student {student.student_code} → "
+                    f"{group_check_result['type']} (original_group={other_enrollment.group_id})"
+                )
+            else:
+                # Student enrolled in subject but no group — should not happen normally
+                logger.info(f"[SMART-CHECKIN] Student {student.student_code} has no group enrollment for subject {session.course_id}")
+
     # 6. Check device fingerprint
     if payload.device_fingerprint:
         existing = db.query(Attendance).filter(
@@ -415,6 +476,8 @@ def qr_checkin(
                 f"result={'BLOCKED' if distance > session.location_radius_meters else 'ALLOWED'}"
             )
             if distance > session.location_radius_meters:
+                att_type = group_check_result["type"] if group_check_result else "present"
+                orig_group = group_check_result["original_group_id"] if group_check_result else None
                 record = Attendance(
                     student_id=student.id,
                     session_id=session.id,
@@ -425,6 +488,8 @@ def qr_checkin(
                     checkin_accuracy_meters=payload.location_accuracy_meters,
                     device_fingerprint=payload.device_fingerprint,
                     verification_reason="خارج النطاق الجغرافي المسموح به",
+                    attendance_type=att_type,
+                    original_group_id=orig_group,
                 )
                 db.add(record)
                 db.commit()
@@ -455,8 +520,29 @@ def qr_checkin(
         checkin_accuracy_meters=payload.location_accuracy_meters,
         device_fingerprint=payload.device_fingerprint,
     )
+
+    # Apply smart check-in result if present
+    if group_check_result:
+        record.attendance_type = group_check_result["type"]
+        record.original_group_id = group_check_result["original_group_id"]
+
     db.add(record)
     db.flush()
+
+    # If smart check-in, skip trust engine and return immediately
+    if group_check_result:
+        db.commit()
+        db.refresh(record)
+        if group_check_result["type"] == "makeup":
+            msg = "تم تسجيل حضورك كتعويض ✓"
+        else:
+            msg = "تم تسجيل حضورك كحصة إضافية ✓"
+        return QRCheckInResponse(
+            result="valid",
+            message=msg,
+            recorded_at=isoformat_utc(record.recorded_at),
+            status="present",
+        )
 
     # 11. Run trust engine on the QR check-in
     from app.services.trust_engine import evaluate_trust
@@ -613,3 +699,87 @@ def verify_attendance(
         "verified_by": str(record.verified_by),
         "verification_reason": record.verification_reason
     }
+
+
+# ══════════════════════════════════════════════════════════════
+#  POST /attendance/manual  — manual check-in by doctor/TA
+# ══════════════════════════════════════════════════════════════
+
+class ManualAttendanceRequest(PydanticBase):
+    student_id: UUID
+    session_id: UUID
+    note: Optional[str] = None
+
+
+@router.post(
+    "/manual",
+    response_model=AttendanceOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Manually record attendance by doctor/TA",
+)
+def manual_checkin(
+    payload: ManualAttendanceRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from app.features import is_feature_enabled
+
+    if not is_feature_enabled("manual_checkin"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="الميزة غير مفعلة في خطتك الحالية",
+        )
+
+    if current_user.role not in (UserRole.admin, UserRole.teacher, UserRole.ta):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="غير مصرح لك بهذه العملية",
+        )
+
+    session = db.query(SessionModel).filter(SessionModel.id == str(payload.session_id)).first()
+    if not session:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="الجلسة غير موجودة",
+        )
+
+    student = db.query(Student).filter(Student.id == str(payload.student_id)).first()
+    if not student:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="الطالب غير موجود",
+        )
+
+    enrolled = db.query(StudentCourse).filter(
+        StudentCourse.student_id == str(payload.student_id),
+        StudentCourse.course_id == session.course_id,
+    ).first()
+    if not enrolled:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="الطالب غير مسجل في هذا الكورس",
+        )
+
+    existing = db.query(Attendance).filter(
+        Attendance.student_id == str(payload.student_id),
+        Attendance.session_id == str(payload.session_id),
+    ).first()
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="الطالب مسجل حضوره بالفعل",
+        )
+
+    record = Attendance(
+        student_id=str(payload.student_id),
+        session_id=str(payload.session_id),
+        status=AttendanceStatus.present,
+        check_in_method=CheckInMethod.manual_by_doctor,
+        created_by=current_user.id,
+        verification_reason=payload.note,
+    )
+    db.add(record)
+    db.commit()
+    db.refresh(record)
+
+    return record

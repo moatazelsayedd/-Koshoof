@@ -1,3 +1,4 @@
+import logging
 from uuid import UUID
 import uuid as _uuid
 from urllib.parse import quote
@@ -18,15 +19,18 @@ from app.models.session    import Session, SessionStatus
 from app.models.course     import Course
 from app.models.course_assignment import CourseAssignment
 from app.models.course_assignment import StudentCourse
-from app.models.attendance import Attendance, AttendanceStatus
+from app.models.attendance import Attendance, AttendanceStatus, CheckInMethod
 
 from app.config import settings
 from app.models.attendance_flag import AttendanceFlag
 from app.models.qr_token       import QRToken
+from app.models.group          import Group, StudentGroupEnrollment
 from app.schemas.session   import SessionCreate, SessionOut, SessionWithCourse
 from app.features import check_feature_limit, is_feature_enabled
 from app.utils.roles import get_role_value, user_has_role, user_can_manage_courses
 from app.utils.datetime_utils import isoformat_utc
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/sessions", tags=["Sessions"])
 
@@ -146,6 +150,7 @@ def create_session(
         course_id=str(payload.course_id),
         session_name=payload.session_name,
         created_by=str(current_user.id),
+        group_id=str(payload.group_id) if payload.group_id else None,
         expected_latitude=payload.expected_latitude,
         expected_longitude=payload.expected_longitude,
         location_anchor_accuracy_meters=payload.location_anchor_accuracy_meters,
@@ -204,6 +209,111 @@ def list_sessions(
 
 
 # ══════════════════════════════════════════════════════════════
+#  Auto-absence logic (called after session close)
+# ══════════════════════════════════════════════════════════════
+
+def auto_mark_absences(session_id: str, db: DBSession):
+    session = db.query(Session).filter(Session.id == session_id).first()
+    if not session:
+        logger.warning(f"[AUTO-ABSENCE] Session {session_id} not found")
+        return
+
+    # 1. Get all students enrolled in this session's group (or course if no group)
+    if session.group_id:
+        enrolled = (
+            db.query(Student)
+            .join(StudentGroupEnrollment, StudentGroupEnrollment.student_id == Student.id)
+            .filter(StudentGroupEnrollment.group_id == session.group_id)
+            .all()
+        )
+    else:
+        enrolled = (
+            db.query(Student)
+            .join(StudentCourse, StudentCourse.student_id == Student.id)
+            .filter(StudentCourse.course_id == session.course_id)
+            .all()
+        )
+
+    # 2. Get all students who already have attendance for this session
+    attended_ids = [
+        r.student_id for r in
+        db.query(Attendance.student_id).filter(Attendance.session_id == session_id).all()
+    ]
+
+    # 3. Find the absent ones
+    absent = [s for s in enrolled if s.id not in attended_ids]
+
+    # 4. For each absent student, create auto-absence record
+    group = db.query(Group).filter(Group.id == session.group_id).first() if session.group_id else None
+    for student in absent:
+        record = Attendance(
+            student_id=student.id,
+            session_id=session_id,
+            status=AttendanceStatus.absent,
+            attendance_type="auto_absent",
+            check_in_method=CheckInMethod.auto,
+            recorded_at=datetime.now(timezone.utc),
+        )
+        db.add(record)
+
+        # Send Telegram notification (synchronous HTTP call via httpx)
+        try:
+            import httpx as _httpx
+            from app.config import settings
+
+            token = settings.telegram_bot_token
+            if token:
+                group_name = group.name if group else ""
+                session_date = session.opened_at.strftime("%Y-%m-%d %H:%M") if session.opened_at else ""
+
+                student_msg = (
+                    f"🔴 تسجيل غياب تلقائي\n"
+                    f"عزيزي {student.full_name}،\n"
+                    f"تم تسجيل غيابك في حصة: {session.session_name}\n"
+                    f"المجموعة: {group_name}\n"
+                    f"التاريخ: {session_date}"
+                )
+
+                parent_msg = (
+                    f"🔴 إشعار غياب\n"
+                    f"عزيزي ولي أمر {student.full_name}،\n"
+                    f"تم تسجيل غياب {student.full_name} في:\n"
+                    f"حصة: {session.session_name}\n"
+                    f"المجموعة: {group_name}\n"
+                    f"التاريخ: {session_date}"
+                )
+
+                def _send_tg(chat_id: str, text: str):
+                    try:
+                        with _httpx.Client(timeout=5.0) as _c:
+                            _c.post(
+                                f"https://api.telegram.org/bot{token}/sendMessage",
+                                json={"chat_id": chat_id, "text": text, "parse_mode": "HTML"},
+                            )
+                    except Exception:
+                        pass
+
+                # Send to student
+                if student.telegram_student_id:
+                    _send_tg(str(student.telegram_student_id), student_msg)
+                if student.student_telegram_chat_id:
+                    _send_tg(student.student_telegram_chat_id, student_msg)
+
+                # Send to parent
+                if student.telegram_parent_id:
+                    _send_tg(str(student.telegram_parent_id), parent_msg)
+                if student.parent_telegram_chat_id:
+                    _send_tg(student.parent_telegram_chat_id, parent_msg)
+            else:
+                logger.warning("[AUTO-ABSENCE] Telegram bot token not configured — skipping notifications")
+        except Exception as e:
+            logger.warning(f"[AUTO-ABSENCE] Telegram notification failed for {student.student_code}: {e}")
+
+    db.commit()
+    logger.info(f"[AUTO-ABSENCE] Session {session_id}: {len(absent)} absences recorded")
+
+
+# ══════════════════════════════════════════════════════════════
 #  PUT /sessions/{id}/close
 # ══════════════════════════════════════════════════════════════
 
@@ -230,6 +340,15 @@ def close_session(
     session.closed_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(session)
+
+    # Run auto-absence marking immediately after close
+    try:
+        auto_mark_absences(str(session_id), db)
+    except Exception as e:
+        logger.error(f"[AUTO-ABSENCE] Failed to auto-mark absences for session {session_id}: {e}")
+        import traceback
+        logger.error(traceback.format_exc())
+
     return session
 
 # ══════════════════════════════════════════════════════════════
@@ -412,6 +531,14 @@ def get_session_attendance(
             .filter(AttendanceFlag.attendance_id == r.id)
             .all()
         )
+
+        # Resolve original group name if applicable
+        orig_group_name = None
+        if r.original_group_id:
+            orig_group = db.query(Group).filter(Group.id == r.original_group_id).first()
+            if orig_group:
+                orig_group_name = orig_group.name
+
         result.append({
             "id":              str(r.id),
             "student_id":      str(r.student_id) if r.student_id else None,
@@ -419,6 +546,9 @@ def get_session_attendance(
             "student_code":    r.student.student_code if r.student else "—",
             "email":           (r.student.email or "") if r.student else "",
             "status":          r.status.value if hasattr(r.status, "value") else str(r.status),
+            "attendance_type": r.attendance_type if r.attendance_type else r.status.value if hasattr(r.status, "value") else str(r.status),
+            "original_group_id": str(r.original_group_id) if r.original_group_id else None,
+            "original_group_name": orig_group_name,
             "check_in_method": r.check_in_method.value if hasattr(r.check_in_method, "value") and r.check_in_method else "qr",
             "recorded_at":     isoformat_utc(r.recorded_at),
             "trust_score":     r.trust_score,
@@ -451,6 +581,9 @@ def get_session_qr(
     db: DBSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    if current_user.role == UserRole.student:
+        raise HTTPException(status_code=403, detail="Access denied")
+
     if not is_feature_enabled("qr_checkin"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -465,20 +598,19 @@ def get_session_qr(
         raise HTTPException(status_code=400, detail="Session is closed")
 
     # [Expert Refactor] Move from in-memory dict to database for multi-worker support.
-    # 1. Invalidate/Delete any previous tokens for this session to ensure 
-    #    only ONE active QR code exists at a time (security + DB hygiene).
-    db.query(QRToken).filter(QRToken.session_id == session.id).delete()
+    # Delete old tokens and insert new one in a single transaction to prevent race conditions.
+    import secrets as _secrets_token
 
-    # 2. Generate a new ephemeral token
-    token_str = str(_uuid.uuid4())
     now = datetime.now(timezone.utc)
+    token_str = _secrets_token.token_urlsafe(32)
     expiry = now + timedelta(seconds=settings.qr_expiry_seconds)
 
+    db.query(QRToken).filter(QRToken.session_id == session.id).delete()
     new_token = QRToken(
         session_id=session.id,
         token=token_str,
         expires_at=expiry,
-        is_used=False
+        is_used=False,
     )
     db.add(new_token)
     db.commit()
@@ -492,6 +624,92 @@ def get_session_qr(
         "expires_in":   settings.qr_expiry_seconds,
         "generated_at": now.isoformat(),
     }
+
+# ══════════════════════════════════════════════════════════════
+#  GET /sessions/{id}/attendance-summary
+# ══════════════════════════════════════════════════════════════
+
+@router.get(
+    "/{session_id}/attendance-summary",
+    summary="Get attendance summary for a session",
+)
+def get_attendance_summary(
+    session_id: UUID,
+    db: DBSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    session = db.query(Session).filter(Session.id == str(session_id)).first()
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    try:
+        # Get total enrolled in this session's group/course
+        if session.group_id:
+            total_enrolled = (
+                db.query(StudentGroupEnrollment)
+                .filter(StudentGroupEnrollment.group_id == session.group_id)
+                .count()
+            )
+        else:
+            total_enrolled = (
+                db.query(StudentCourse)
+                .filter(StudentCourse.course_id == session.course_id)
+                .count()
+            )
+
+        # Get attendance breakdown
+        records = db.query(Attendance).filter(Attendance.session_id == str(session_id)).all()
+
+        present = sum(1 for r in records if r.attendance_type == "present" and r.status.value == "present")
+        makeup = sum(1 for r in records if r.attendance_type == "makeup")
+        extra = sum(1 for r in records if r.attendance_type == "extra")
+        auto_absent = sum(1 for r in records if r.attendance_type == "auto_absent" or r.status.value == "absent")
+        counted_present = sum(1 for r in records if r.status.value == "present")
+
+        # Absent students list
+        attended_ids = {r.student_id for r in records}
+        if session.group_id:
+            absent_enrollments = (
+                db.query(Student)
+                .join(StudentGroupEnrollment, StudentGroupEnrollment.student_id == Student.id)
+                .filter(StudentGroupEnrollment.group_id == session.group_id)
+                .filter(Student.id.notin_(attended_ids))
+                .all()
+            )
+        else:
+            absent_enrollments = (
+                db.query(Student)
+                .join(StudentCourse, StudentCourse.student_id == Student.id)
+                .filter(StudentCourse.course_id == session.course_id)
+                .filter(Student.id.notin_(attended_ids))
+                .all()
+            )
+
+        absent_students = [
+            {
+                "id": str(s.id),
+                "full_name": s.full_name,
+                "student_code": s.student_code,
+                "telegram_id": s.telegram_student_id or s.student_telegram_chat_id,
+            }
+            for s in absent_enrollments
+        ]
+
+        return {
+            "total_enrolled": total_enrolled,
+            "present": present,
+            "makeup": makeup,
+            "extra": extra,
+            "auto_absent": auto_absent,
+            "counted_present": counted_present,
+            "absent_students": absent_students,
+        }
+    except Exception as e:
+        logger.error(f"[ATTENDANCE-SUMMARY] Error for session {session_id}: {e}")
+        import traceback
+        logger.error(traceback.format_exc())
+        raise HTTPException(status_code=500, detail=str(e))
+
 
 # ══════════════════════════════════════════════════════════════
 #  DELETE /sessions/{id}

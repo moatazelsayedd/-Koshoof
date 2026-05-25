@@ -100,7 +100,7 @@ export default function FeesPage() {
     try {
       const res = await client.post(`/fees/${id}/remind`)
       const sent = res?.data?.sent_count
-      alert(sent ? `تم إرسال التذكير عبر تيليجرام ✓ (${sent})` : 'تم إرسال التذكير عبر تيليجرام ✓')
+      alert(sent ? `تم إرسال التذكير عبر تيليجرام (${sent})` : 'تم إرسال التذكير عبر تيليجرام')
     } catch (err: any) {
       alert(err.response?.data?.detail || 'فشل إرسال التذكير')
     }
@@ -311,7 +311,7 @@ export default function FeesPage() {
                   </td>
                   <td>
                     {f.is_paid ? (
-                      <span className="badge badge-green">{lang === 'ar' ? 'تم الدفع ✓' : 'Paid ✓'}</span>
+                      <span className="badge badge-green">{lang === 'ar' ? 'تم الدفع' : 'Paid'}</span>
                     ) : isOverdue(f) ? (
                       <span className="badge badge-red">{lang === 'ar' ? 'متأخر' : 'Overdue'}</span>
                     ) : (

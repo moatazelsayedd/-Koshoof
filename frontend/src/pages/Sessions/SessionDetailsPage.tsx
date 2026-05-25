@@ -3,13 +3,14 @@ import { useParams, Link, useSearchParams, useLocation } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import { getSession, exportSessionAttendance } from '../../api/sessions'
 import { getSessionAttendance, deleteAttendance, verifyAttendance, getSessionQR } from '../../api/attendance'
+import { getAttendanceSummary } from '../../api/groups'
 // halls removed
 import { useAuth } from '../../context/AuthContext'
 import { isFeatureEnabled } from '../../utils/features'
+import { X } from 'lucide-react'
 import { useLang } from '../../context/LangContext'
 import { formatNumber, formatDate } from '../../utils/format'
-import { sounds } from '../../utils/sounds'
-import type { Session } from '../../types'
+import type { Session, AttendanceSummary } from '../../types'
 import Select from '../../components/ui/Select'
 
 const getCheckinUrl = async (token: string): Promise<string> => {
@@ -35,6 +36,8 @@ export default function SessionDetailsPage() {
   const [records, setRecords] = useState<any[]>([])
   const [qrToken, setQrToken] = useState('')
   const [checkinUrl, setCheckinUrl] = useState('')
+  const [attSummary, setAttSummary] = useState<AttendanceSummary | null>(null)
+  const [showAbsentList, setShowAbsentList] = useState(false)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -78,12 +81,14 @@ export default function SessionDetailsPage() {
     if (!id) return
     setLoading(true)
     try {
-      const [sessRes, attRes] = await Promise.all([
+      const [sessRes, attRes, summaryRes] = await Promise.all([
         getSession(id),
         getSessionAttendance(id),
+        getAttendanceSummary(id).catch(() => null),
       ])
       setSession(sessRes.data)
       setRecords(attRes.data)
+      if (summaryRes) setAttSummary(summaryRes.data)
       if (sessRes.data.status === 'open') {
         const qrRes = await getSessionQR(id).catch(() => null)
         if (qrRes) {
@@ -92,7 +97,7 @@ export default function SessionDetailsPage() {
       }
     } catch (err: any) {
       setError(err?.response?.data?.detail || 'Failed to load session details')
-      sounds.error()
+      
     } finally {
       setLoading(false)
     }
@@ -111,13 +116,13 @@ export default function SessionDetailsPage() {
 
   const refreshQR = async () => {
     if (!id) return
-    sounds.click()
+    
     try {
       const qrRes = await getSessionQR(id)
       setQrToken(qrRes.data.qr_token)
-      sounds.success()
+      
     } catch (err) {
-      sounds.error()
+      
     }
   }
 
@@ -144,26 +149,26 @@ export default function SessionDetailsPage() {
 
   const handleExport = async () => {
     if (!id || !session) return
-    sounds.click()
+    
     try {
       const res = await exportSessionAttendance(id)
       const url = window.URL.createObjectURL(new Blob([res.data]))
       const a = document.createElement('a'); a.href = url; a.download = `attendance_${session.session_name.replace(/\s+/g, '_')}.xlsx`; a.click()
-      window.URL.revokeObjectURL(url); sounds.success()
-    } catch { alert('Export failed'); sounds.error() }
+      window.URL.revokeObjectURL(url)
+    } catch { alert('Export failed') }
   }
 
   const handleDelete = async (studentId: string, sessionId: string) => {
-    if (!confirm(tr('Delete this attendance record?', 'هل أنت متأكد من حذف سجل الحضور هذا؟'))) return; sounds.click()
-    try { await deleteAttendance(studentId, sessionId); sounds.success(); fetchAll() }
-    catch (err: any) { alert(err?.response?.data?.detail || 'Delete failed'); sounds.error() }
+    if (!confirm(tr('Delete this attendance record?', 'هل أنت متأكد من حذف سجل الحضور هذا؟'))) return
+    try { await deleteAttendance(studentId, sessionId); fetchAll() }
+    catch (err: any) { alert(err?.response?.data?.detail || 'Delete failed') }
   }
 
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!selectedRecord || !verifyAction || !verifyReason.trim()) return
     setVerifying(true)
-    sounds.click()
+    
     try {
       await verifyAttendance(selectedRecord.id, { action: verifyAction, reason: verifyReason })
       setRecords(prev => prev.map((r) => (
@@ -171,21 +176,21 @@ export default function SessionDetailsPage() {
           ? { ...r, status: verifyAction === 'approve' ? 'present' : 'absent', verification_reason: verifyReason }
           : r
       )))
-      sounds.success()
+      
       setSelectedRecord(null)
       setVerifyAction(null)
       setVerifyReason('')
     } catch (err: any) {
       alert(err?.response?.data?.detail || 'Verification failed')
-      sounds.error()
+      
     } finally {
       setVerifying(false)
     }
   }
 
   const handleCopy = () => {
-    sounds.click()
-    navigator.clipboard.writeText(checkinUrl).then(() => { setCopied(true); sounds.success(); setTimeout(() => setCopied(false), 2000) })
+    
+    navigator.clipboard.writeText(checkinUrl).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) })
   }
 
   // getHallName removed
@@ -206,7 +211,7 @@ export default function SessionDetailsPage() {
   return (
     <div className="page active">
       <div className="breadcrumb">
-        <Link to="/sessions" onClick={() => sounds.navigate()}>الجلسات</Link>
+        <Link to="/sessions">الجلسات</Link>
         <span>›</span>
         <span style={{ color: 'var(--c-text-1)' }}>{session?.session_name || 'تفاصيل الجلسة'}</span>
       </div>
@@ -226,7 +231,7 @@ export default function SessionDetailsPage() {
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <button className="btn btn-primary" onClick={handleExport}>تصدير الكشف</button>
-          <Link to="/sessions" className="btn btn-secondary" onClick={() => sounds.navigate()}>رجوع</Link>
+          <Link to="/sessions" className="btn btn-secondary">رجوع</Link>
         </div>
       </div>
 
@@ -270,7 +275,7 @@ export default function SessionDetailsPage() {
       {/* TABS */}
       <div style={{ display: 'flex', gap: 8, borderBottom: '1px solid var(--color-border)', marginBottom: 24, padding: '0 4px' }}>
         <button
-          onClick={() => { sounds.click(); setActiveTab('attendance') }}
+          onClick={() => { setActiveTab('attendance') }}
           style={{
             background: activeTab === 'attendance' ? 'var(--color-surface-2)' : 'transparent',
             border: 'none',
@@ -288,7 +293,7 @@ export default function SessionDetailsPage() {
         </button>
         {canQr && (
           <button
-            onClick={() => { sounds.click(); setActiveTab('qr') }}
+            onClick={() => { setActiveTab('qr') }}
             style={{
               background: activeTab === 'qr' ? 'var(--color-surface-2)' : 'transparent',
               border: 'none',
@@ -337,7 +342,7 @@ export default function SessionDetailsPage() {
                 <div style={{ display: 'flex', gap: 8 }}>
                   <input className="form-input" readOnly value={checkinUrl} style={{ fontFamily: "'IBM Plex Sans Arabic', 'IBM Plex Sans', sans-serif", fontSize: 11, color: 'var(--c-cyan)' }} />
                   <button className="btn btn-secondary" onClick={handleCopy} style={{ flexShrink: 0, fontSize: 12 }}>
-                    {copied ? tr('✓ Copied!', '✓ تم النسخ!') : tr('Copy', 'نسخ')}
+                    {copied ? tr('Copied!', 'تم النسخ!') : tr('Copy', 'نسخ')}
                   </button>
                 </div>
               </div>
@@ -391,14 +396,32 @@ export default function SessionDetailsPage() {
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', alignItems: 'center', gap: 16 }}>
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
               <span className="badge badge-present" style={{ padding: '6px 16px', fontSize: 14 }}>
-                حاضر: <span className="display-number">{formatNumber(presentCount, lang)}</span>
+                حاضر: <span className="display-number">{formatNumber(attSummary?.present ?? presentCount, lang)}</span>
               </span>
-              <span className="badge badge-absent" style={{ padding: '6px 16px', fontSize: 14 }}>
-                غائب: <span className="display-number">{formatNumber(absentCount, lang)}</span>
+              {attSummary && attSummary.makeup > 0 && (
+                <span className="badge badge-blue" style={{ padding: '6px 16px', fontSize: 14 }}>
+                  تعويض: <span className="display-number">{formatNumber(attSummary.makeup, lang)}</span>
+                </span>
+              )}
+              {attSummary && attSummary.extra > 0 && (
+                <span className="badge" style={{
+                  padding: '6px 16px', fontSize: 14,
+                  background: 'rgba(147,51,234,0.1)', color: '#7C3AED',
+                  border: '1px solid rgba(147,51,234,0.2)'
+                }}>
+                  إضافي: <span className="display-number">{formatNumber(attSummary.extra, lang)}</span>
+                </span>
+              )}
+              <span
+                className="badge badge-absent"
+                style={{ padding: '6px 16px', fontSize: 14, cursor: 'pointer' }}
+                onClick={() => { if (attSummary?.absent_students?.length) { setShowAbsentList(true) } }}
+              >
+                غائب: <span className="display-number">{formatNumber(attSummary?.auto_absent ?? absentCount, lang)}</span>
               </span>
               {pendingCount > 0 && (
                 <span className="badge badge-pending" style={{ padding: '6px 16px', fontSize: 14 }}>
-                  ⚠️ مراجعة: <span className="display-number">{formatNumber(pendingCount, lang)}</span>
+                  مراجعة: <span className="display-number">{formatNumber(pendingCount, lang)}</span>
                 </span>
               )}
               <span className="badge" style={{
@@ -416,14 +439,14 @@ export default function SessionDetailsPage() {
               <button
                 className={`btn ${filter === 'all' ? 'btn-primary' : 'btn-ghost'}`}
                 style={{ padding: '8px 16px', fontSize: '13px', borderRadius: 6, minWidth: '60px' }}
-                onClick={() => { sounds.click(); setFilter('all') }}
+                onClick={() => { setFilter('all') }}
               >
                 الكل
               </button>
               <button
                 className={`btn ${filter === 'flagged' ? 'btn-primary' : 'btn-ghost'}`}
                 style={{ padding: '8px 16px', fontSize: '13px', borderRadius: 6 }}
-                onClick={() => { sounds.click(); setFilter('flagged') }}
+                onClick={() => { setFilter('flagged') }}
               >
                 المشبوهة فقط
               </button>
@@ -446,19 +469,45 @@ export default function SessionDetailsPage() {
                   </tr></thead>
                   <tbody>
                     {visibleRecords.map((rec, i) => (
-                      <tr key={`${rec.student_id}-${i}`} style={{ borderLeft: rec.status === 'pending_verification' ? '3px solid var(--c-gold)' : undefined }}>
+                      <tr key={`${rec.student_id}-${i}`} style={{ background: rec.status === 'pending_verification' ? 'rgba(234,179,8,0.04)' : undefined }}>
                         <td style={{ fontFamily: "'IBM Plex Sans Arabic', 'IBM Plex Sans', sans-serif", fontSize: 11, color: 'var(--c-text-3)', width: 40 }}>{formatNumber(i + 1, lang)}</td>
                         <td style={{ fontWeight: 500 }}>{rec.full_name || '—'}</td>
                         <td style={{ fontFamily: "'IBM Plex Sans Arabic', 'IBM Plex Sans', sans-serif", fontSize: 12, color: 'var(--c-cyan)' }}>{rec.student_code || '—'}</td>
                         <td >
-                          <span className={`badge badge-${rec.status === 'present' ? 'present' : rec.status}`} style={{ whiteSpace: 'nowrap' }}>
-                            <span className="badge-dot" style={{ backgroundColor: rec.status === 'present' ? 'var(--c-green)' : rec.status === 'pending_verification' ? 'var(--c-gold)' : 'var(--c-red)' }} />
-                            {rec.status === 'present' ? (
-                              rec.verification_reason && (rec.verification_reason.includes('تظلم') || rec.verification_reason.toLowerCase().includes('appeal'))
-                                ? 'حاضر (بالتظلم)'
-                                : 'حاضر'
-                            ) : rec.status === 'absent' ? 'غائب' : 'قيد المراجعة'}
-                          </span>
+                          {(() => {
+                            const attType = rec.attendance_type || rec.status
+                            if (attType === 'makeup') {
+                              return (
+                                <span className="badge badge-blue" style={{ whiteSpace: 'nowrap' }}>
+                                  تعويض{rec.original_group_name ? ` (${rec.original_group_name})` : ''}
+                                </span>
+                              )
+                            }
+                            if (attType === 'extra') {
+                              return (
+                                <span className="badge" style={{ whiteSpace: 'nowrap', background: 'rgba(147,51,234,0.1)', color: '#7C3AED', border: '1px solid rgba(147,51,234,0.2)' }}>
+                                  حصة إضافية
+                                </span>
+                              )
+                            }
+                            if (attType === 'auto_absent') {
+                              return (
+                                <span className="badge badge-red" style={{ whiteSpace: 'nowrap' }}>
+                                  غائب تلقائي
+                                </span>
+                              )
+                            }
+                            return (
+                              <span className={`badge badge-${rec.status === 'present' ? 'present' : rec.status}`} style={{ whiteSpace: 'nowrap' }}>
+                                <span className="badge-dot" style={{ backgroundColor: rec.status === 'present' ? 'var(--c-green)' : rec.status === 'pending_verification' ? 'var(--c-gold)' : 'var(--c-red)' }} />
+                                {rec.status === 'present' ? (
+                                  rec.verification_reason && (rec.verification_reason.includes('تظلم') || rec.verification_reason.toLowerCase().includes('appeal'))
+                                    ? 'حاضر (بالتظلم)'
+                                    : 'حاضر'
+                                ) : rec.status === 'absent' ? 'غائب' : 'قيد المراجعة'}
+                              </span>
+                            )
+                          })()}
                         </td>
                         <td >
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -476,10 +525,10 @@ export default function SessionDetailsPage() {
                             </span>
                             {rec.check_in_method === 'qr' && rec.trust_score !== undefined && (
                               rec.trust_score >= 70 ? (
-                                <span className="badge badge-green" style={{ whiteSpace: 'nowrap' }}><span>✓</span>متحقق</span>
+                                <span className="badge badge-green" style={{ whiteSpace: 'nowrap' }}>متحقق</span>
                               ) : (
-                                <button className="badge badge-red" onClick={() => { sounds.click(); setSelectedRecord(rec); }} style={{ whiteSpace: 'nowrap', cursor: 'pointer', outline: 'none' }}>
-                                  <span>⚠</span>مشتبه
+                                <button className="badge badge-red" onClick={() => { setSelectedRecord(rec); }} style={{ whiteSpace: 'nowrap', cursor: 'pointer', outline: 'none' }}>
+                                  مشتبه
                                 </button>
                               )
                             )}
@@ -487,9 +536,9 @@ export default function SessionDetailsPage() {
                         </td>
                         <td style={{ textAlign: 'center' }}>
                           {rec.location_verified === true ? (
-                            <span className="badge badge-green"><span>✓</span>متحقق</span>
+                            <span className="badge badge-green">متحقق</span>
                           ) : rec.location_verified === false ? (
-                            <span className="badge badge-red"><span>✗</span>غير متوفر</span>
+                            <span className="badge badge-red">غير متوفر</span>
                           ) : (
                             <span style={{ color: 'var(--c-text-3)', fontSize: 12 }}>—</span>
                           )}
@@ -588,10 +637,51 @@ export default function SessionDetailsPage() {
                 <textarea className="form-input" value={verifyReason} onChange={(e) => setVerifyReason(e.target.value)} required rows={3} placeholder={lang === 'ar' ? 'قدم سبباً لسجل المراجعة...' : 'Provide a reason for the audit log...'} style={{ resize: 'none' }} />
               </div>
               <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                <button type="button" className="btn btn-secondary" onClick={() => { sounds.click(); setSelectedRecord(null); setVerifyAction(null); setVerifyReason(''); }}>{lang === 'ar' ? 'إلغاء' : 'Cancel'}</button>
+                <button type="button" className="btn btn-secondary" onClick={() => { setSelectedRecord(null); setVerifyAction(null); setVerifyReason(''); }}>{lang === 'ar' ? 'إلغاء' : 'Cancel'}</button>
                 <button type="submit" className="btn btn-primary" disabled={verifying || !verifyAction || !verifyReason.trim()}>{verifying ? (lang === 'ar' ? 'جاري الحفظ...' : 'Saving...') : (lang === 'ar' ? 'تأكيد الإجراء' : 'Confirm Action')}</button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Absent Students Modal */}
+      {showAbsentList && attSummary && (
+        <div className="modal-backdrop" onClick={() => setShowAbsentList(false)}>
+          <div className="card" style={{
+            width: 520, maxHeight: '80vh', overflow: 'auto', padding: 24,
+            background: 'var(--color-surface)',
+            borderRadius: 'var(--radius-md)',
+            border: '1px solid var(--color-border)',
+          }} onClick={e => e.stopPropagation()}>
+            <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <h3 style={{ fontSize: 18, fontWeight: 700 }}>قائمة الغائبين ({attSummary.absent_students.length})</h3>
+              <button className="btn btn-ghost" onClick={() => setShowAbsentList(false)}><X size={16} /></button>
+            </div>
+            {attSummary.absent_students.length === 0 ? (
+              <p style={{ color: 'var(--c-text-2)', textAlign: 'center', padding: 24 }}>لا يوجد غائبون</p>
+            ) : (
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>الاسم</th>
+                    <th>كود الطالب</th>
+                    <th>تيليجرام</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {attSummary.absent_students.map((s, i) => (
+                    <tr key={s.id}>
+                      <td style={{ fontFamily: "'IBM Plex Sans Arabic', 'IBM Plex Sans', sans-serif", fontSize: 11, color: 'var(--c-text-3)' }}>{i + 1}</td>
+                      <td style={{ fontWeight: 500 }}>{s.full_name}</td>
+                      <td style={{ fontFamily: "'IBM Plex Sans Arabic', 'IBM Plex Sans', sans-serif", fontSize: 12, color: 'var(--c-cyan)' }}>{s.student_code}</td>
+                      <td>{s.telegram_id ? <span className="badge badge-green">مرتبط</span> : <span className="badge badge-gray">—</span>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
         </div>
       )}

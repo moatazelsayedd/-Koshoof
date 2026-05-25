@@ -5,7 +5,6 @@ import { useLang } from '../../context/LangContext'
 import { useAuth } from '../../context/AuthContext'
 import { isFeatureEnabled } from '../../utils/features'
 import { formatNumber, formatPercent, formatDate } from '../../utils/format'
-import { sounds } from '../../utils/sounds'
 import { initCardTilts } from '../../utils/glass-effects'
 import type { StudentProfile } from '../../types'
 
@@ -22,7 +21,7 @@ export default function StudentDashboardPage() {
   useEffect(() => {
     getStudentMe()
       .then(r => setStudent(r.data))
-      .catch(() => { setError(t('failed_load_profile')); sounds.error() })
+      .catch(() => { setError(t('failed_load_profile')) })
       .finally(() => setLoading(false))
   }, [t])
 
@@ -37,7 +36,7 @@ export default function StudentDashboardPage() {
   if (error) return (
     <div className="page-wrap">
       <div className="notice-err" style={{ marginBottom: 12 }}>{error}</div>
-      <button className="btn btn-secondary" onClick={() => { sounds.click(); window.location.reload() }}>{t('retry')}</button>
+      <button className="btn btn-secondary" onClick={() => { window.location.reload() }}>{t('retry')}</button>
     </div>
   )
   if (!student) return null
@@ -61,7 +60,7 @@ export default function StudentDashboardPage() {
           <h1 className="page-title">{t('welcome_back')}, {firstName}!</h1>
           <p className="page-subtitle">{user?.email}</p>
         </div>
-        <Link to="/student/profile" className="btn btn-primary" onClick={() => sounds.navigate()}>
+        <Link to="/student/profile" className="btn btn-primary">
           {t('view_profile')}
         </Link>
       </div>
@@ -82,7 +81,7 @@ export default function StudentDashboardPage() {
         <div className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
             <h3 style={{ fontSize: 15, fontWeight: 600 }}>{t('recent_attendance')}</h3>
-            <Link to="/attendance" className="btn btn-ghost btn-sm" style={{ fontSize: 12 }} onClick={() => sounds.navigate()}>
+            <Link to="/attendance" className="btn btn-ghost btn-sm" style={{ fontSize: 12 }}>
               {t('view_all')}
             </Link>
           </div>
@@ -127,22 +126,22 @@ export default function StudentDashboardPage() {
           <h3 style={{ fontSize: 15, fontWeight: 600, marginBottom: 16 }}>{lang === 'ar' ? 'وصول سريع' : 'Quick Access'}</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14, fontSize: 13, color: 'var(--color-text-muted)', lineHeight: 1.6 }}>
             {isFeatureEnabled(features, 'grades') && (
-              <Link to="/grades" className="btn btn-ghost" style={{ justifyContent: 'flex-start' }} onClick={() => sounds.navigate()}>
+              <Link to="/grades" className="btn btn-ghost" style={{ justifyContent: 'flex-start' }}>
                 {lang === 'ar' ? 'عرض درجات الاختبارات' : 'View Exam Grades'}
               </Link>
             )}
             {isFeatureEnabled(features, 'fees') && (
-              <Link to="/fees" className="btn btn-ghost" style={{ justifyContent: 'flex-start' }} onClick={() => sounds.navigate()}>
+              <Link to="/fees" className="btn btn-ghost" style={{ justifyContent: 'flex-start' }}>
                 {lang === 'ar' ? 'متابعة الرسوم والمدفوعات' : 'Track Fees & Payments'}
               </Link>
             )}
             {isFeatureEnabled(features, 'appeals') && (
-              <Link to="/appeals" className="btn btn-ghost" style={{ justifyContent: 'flex-start' }} onClick={() => sounds.navigate()}>
+              <Link to="/appeals" className="btn btn-ghost" style={{ justifyContent: 'flex-start' }}>
                 {lang === 'ar' ? 'تقديم طلب تظلم' : 'Submit an Appeal'}
               </Link>
             )}
           </div>
-          <Link to="/student/settings" className="btn btn-primary" style={{ marginTop: 20, width: '100%', justifyContent: 'center' }} onClick={() => sounds.navigate()}>
+          <Link to="/student/settings" className="btn btn-primary" style={{ marginTop: 20, width: '100%', justifyContent: 'center' }}>
             {t('account_settings')}
           </Link>
         </div>

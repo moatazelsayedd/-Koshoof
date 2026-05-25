@@ -18,7 +18,9 @@ class Settings(BaseSettings):
     def resolved_secret_key(self) -> str:
         if self.secret_key:
             return self.secret_key
-        return secrets.token_hex(64)
+        if not hasattr(self, '_resolved_secret_key'):
+            object.__setattr__(self, '_resolved_secret_key', secrets.token_hex(64))
+        return self._resolved_secret_key
 
     # ── CORS ──────────────────────────────────────────────────────────────────
     cors_origins: str = ""

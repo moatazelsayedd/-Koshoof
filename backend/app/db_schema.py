@@ -8,9 +8,15 @@ logger = logging.getLogger(__name__)
 _COLUMNS = {
     "sessions": [
         ("location_anchor_accuracy_meters", "REAL"),
+        ("group_id", "VARCHAR(36)"),
     ],
     "attendance": [
         ("checkin_accuracy_meters", "REAL"),
+        ("attendance_type", "VARCHAR(20) DEFAULT 'present'"),
+        ("original_group_id", "VARCHAR(36)"),
+    ],
+    "telegram_config": [
+        ("webhook_secret", "TEXT"),
     ],
 }
 

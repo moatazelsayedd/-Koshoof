@@ -13,7 +13,6 @@ import { useAuth } from '../context/AuthContext'
 import { useLocation } from 'react-router-dom'
 import { getStudentProfile } from '../api/students'
 import { formatNumber } from '../utils/format'
-import { sounds } from '../utils/sounds'
 
 type GradeDraft = Record<string, { grade: string; status: QuizParticipantStatus }>
 
@@ -139,7 +138,7 @@ export default function GradesPage() {
         console.error('Reload failed:', loadErr)
         setError(lang === 'ar' ? 'تم الحفظ بنجاح ولكن فشل تحديث القائمة تلقائياً' : 'Saved successfully but failed to refresh list')
       }
-      sounds.success()
+      
     } catch (e: any) {
       console.error(e)
       let detail = e.response?.data?.detail

@@ -11,7 +11,6 @@ import {
 import type { AvailableQuizSession, Course, Quiz } from '../types'
 import { useLang } from '../context/LangContext'
 import Select from '../components/ui/Select'
-import { sounds } from '../utils/sounds'
 
 // ── Component: ExamCreationSection ───────────────────────────────────────────
 function ExamCreationSection({ form, setForm, onCreateExam, courses, creating, lang }: any) {
@@ -332,7 +331,7 @@ export default function ExamsPage() {
   }, [])
 
   const handleOpenImport = async (quizId: string) => {
-    sounds.click()
+    
     setError('')
     await loadAvailableSessions(quizId)
     setShowImportModal(true)
@@ -357,20 +356,20 @@ export default function ExamsPage() {
       setQuizzes((prev) => [created, ...prev])
       setSelectedQuizId(created.id)
       setForm({ name: '', course_id: '', date: '', max_grade: '' })
-      sounds.success()
+      
       setSuccessMsg(lang === 'ar' ? 'تم إنشاء الاختبار بنجاح' : 'Exam created successfully')
       setTimeout(() => setSuccessMsg(''), 3000)
     } catch (e) {
       console.error(e)
       setError(lang === 'ar' ? 'فشل إنشاء الاختبار' : 'Failed to create exam')
-      sounds.error()
+      
     } finally {
       setCreating(false)
     }
   }
 
   const onToggleSession = (sessionId: string, checked: boolean) => {
-    sounds.click()
+    
     setSelectedSessionIds((prev) => (checked ? [...prev, sessionId] : prev.filter((id) => id !== sessionId)))
   }
 
@@ -384,7 +383,7 @@ export default function ExamsPage() {
         includePendingVerification: false,
         onlyImportNewStudents: false,
       })
-      sounds.success()
+      
       setSuccessMsg(lang === 'ar' ? 'تم استيراد الحضور بنجاح' : 'Attendance imported successfully')
 
       const quizzesRes = await getQuizzes()
@@ -395,7 +394,7 @@ export default function ExamsPage() {
     } catch (e) {
       console.error(e)
       setError(lang === 'ar' ? 'فشل استيراد الطلاب من الجلسات' : 'Failed to import students')
-      sounds.error()
+      
     } finally {
       setImporting(false)
     }
@@ -447,7 +446,7 @@ export default function ExamsPage() {
           onToggleSession={onToggleSession}
           onImport={onImportParticipants}
           importing={importing}
-          onClose={() => { sounds.click(); setShowImportModal(false); }}
+          onClose={() => { setShowImportModal(false); }}
           lang={lang}
         />
       )}

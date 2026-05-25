@@ -4,7 +4,6 @@ import { getStudentMe, updateStudentMe, uploadStudentPhotoMe, deleteStudentPhoto
 import { useLang } from '../../context/LangContext'
 import { useAuth } from '../../context/AuthContext'
 import { formatNumber, formatPercent } from '../../utils/format'
-import { sounds } from '../../utils/sounds'
 import { resolveImageUrl } from '../../utils/imageUrl'
 import type { StudentProfile } from '../../types'
 
@@ -20,7 +19,7 @@ export default function StudentSelfProfilePage() {
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [success, setSuccess] = useState('')
-  const [form, setForm] = useState({ bio: '', photo_url: '', notification_email: '' })
+  const [form, setForm] = useState({ bio: '', photo_url: '' })
 
   useEffect(() => {
     setLoading(true)
@@ -30,10 +29,9 @@ export default function StudentSelfProfilePage() {
         setForm({ 
           bio: res.data.bio || '', 
           photo_url: res.data.photo_url || '',
-          notification_email: res.data.notification_email || '' 
         }) 
       })
-      .catch(() => { setError(t('failed_load_profile') || 'Failed to load profile'); sounds.error() })
+      .catch(() => { setError(t('failed_load_profile') || 'Failed to load profile') })
       .finally(() => setLoading(false))
   }, [t])
 
@@ -41,16 +39,15 @@ export default function StudentSelfProfilePage() {
     e.preventDefault(); setSaving(true); setError('')
     try {
       await updateStudentMe({ 
-        bio: form.bio || null, 
-        notification_email: form.notification_email || null 
+        bio: form.bio || null,
       } as any)
       const res = await getStudentMe()
       setStudent(res.data); setIsEditing(false)
       setSuccess('save_done') // mark for button animation
-      sounds.success()
+      
       setTimeout(() => setSuccess(''), 2000)
     } catch (err: unknown) {
-      setError((err as any)?.response?.data?.detail || t('save_failed') || 'Save failed'); sounds.error()
+      setError((err as any)?.response?.data?.detail || t('save_failed') || 'Save failed')
     } finally { setSaving(false) }
   }
 
@@ -63,23 +60,23 @@ export default function StudentSelfProfilePage() {
       setForm(prev => ({ ...prev, photo_url: res.data.photo_url }))
       if (student) setStudent({ ...student, photo_url: res.data.photo_url })
       setUser(prev => prev ? { ...prev, photo_url: res.data.photo_url } : null)
-      setSuccess(t('photo_upload_success') || 'Photo uploaded successfully'); sounds.success()
+      setSuccess(t('photo_upload_success') || 'Photo uploaded successfully')
     } catch (err: any) {
-      setError(err?.response?.data?.detail || 'Photo upload failed'); sounds.error()
+      setError(err?.response?.data?.detail || 'Photo upload failed')
     } finally { setUploading(false); e.target.value = '' }
   }
 
   const handleRemovePhoto = async () => {
     if (!student) return
-    sounds.click(); setSuccess(''); setError('')
+    setSuccess(''); setError('')
     try {
       await deleteStudentPhoto(student.id)
       setStudent(prev => prev ? { ...prev, photo_url: null } : null)
       setForm(prev => ({ ...prev, photo_url: '' }))
       setUser(prev => prev ? { ...prev, photo_url: null as any } : null)
-      setSuccess('photo_done'); sounds.success()
+      setSuccess('photo_done')
       setTimeout(() => setSuccess(''), 2000)
-    } catch (err: any) { setError(err?.response?.data?.detail || 'Removal failed'); sounds.error() }
+    } catch (err: any) { setError(err?.response?.data?.detail || 'Removal failed') }
   }
 
   if (loading) return <div className="page active"><div className="tbl-empty">{t('loading')}</div></div>
@@ -95,8 +92,8 @@ export default function StudentSelfProfilePage() {
         </div>
         <div className="profile-header-group">
           <div className="profile-header-buttons">
-            {!isEditing && (<button className="btn btn-secondary" onClick={() => { sounds.click(); setIsEditing(true) }}>{t('edit_profile')}</button>)}
-            <button className="btn btn-secondary" style={{ marginLeft: 8 }} onClick={() => { sounds.click(); navigate(-1) }}>{t('back')}</button>
+            {!isEditing && (<button className="btn btn-secondary" onClick={() => { setIsEditing(true) }}>{t('edit_profile')}</button>)}
+            <button className="btn btn-secondary" style={{ marginLeft: 8 }} onClick={() => { navigate(-1) }}>{t('back')}</button>
           </div>
         </div>
       </div>
@@ -156,7 +153,7 @@ export default function StudentSelfProfilePage() {
                     {student.is_account_activated ? (isRTL ? 'تسجيل الدخول مفعل' : 'Login Enabled') : (isRTL ? 'تسجيل الدخول غير مفعل' : 'Login Disabled')}
                   </span>
                   <span className={`badge ${student.telegram_student_id ? 'badge-green' : 'badge-gray'}`} style={{ color: student.telegram_student_id ? 'var(--c-green)' : 'inherit' }}>
-                    {isRTL ? 'تيليجرام' : 'Telegram'}: {student.telegram_student_id ? '✓' : '—'}
+                    {isRTL ? 'تيليجرام' : 'Telegram'}: {student.telegram_student_id ? 'مرتبط' : '—'}
                   </span>
                   <span className="badge" style={{ background: 'rgba(41,173,213,.15)', color: '#fff', border: '1px solid rgba(41,173,213,.3)' }}>
                     {t(`year_${student.year?.toLowerCase()}` as any)}
@@ -165,17 +162,6 @@ export default function StudentSelfProfilePage() {
 
                 {isEditing ? (
                   <form onSubmit={handleSave} className="spring-enter stagger-4">
-                    <div className="form-group" style={{ marginBottom: 16 }}>
-                      <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--c-gold)" strokeWidth="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-                        {isRTL ? 'إيميل الإشعارات (اختياري)' : 'Notification Email (Optional)'}
-                      </label>
-                      <input className="form-input" type="email" value={form.notification_email} onChange={e => setForm({ ...form, notification_email: e.target.value })}
-                        placeholder={isRTL ? 'لاستلام إنذارات الغياب' : 'To receive absence warnings'} />
-                      <p style={{ fontSize: 11, color: 'var(--c-text-3)', marginTop: 4 }}>
-                        {isRTL ? 'سيتم إرسال تنبيهات الحضور والغياب إلى هذا البريد' : 'Absence warnings and alerts will be sent here'}
-                      </p>
-                    </div>
                     <div className="form-group" style={{ marginBottom: 16 }}>
                       <label className="form-label">{t('bio')}</label>
                       <textarea className="form-input" rows={4} value={form.bio} onChange={e => setForm({ ...form, bio: e.target.value })}
@@ -187,7 +173,7 @@ export default function StudentSelfProfilePage() {
                           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
                         ) : saving ? t('saving') : t('save_bio')}
                       </button>
-                      <button type="button" className="btn btn-ghost" onClick={() => { sounds.click(); setIsEditing(false) }}>{t('cancel')}</button>
+                      <button type="button" className="btn btn-ghost" onClick={() => { setIsEditing(false) }}>{t('cancel')}</button>
                     </div>
                   </form>
                 ) : (
@@ -204,7 +190,7 @@ export default function StudentSelfProfilePage() {
               <h3 style={{ fontSize: 17, fontWeight: 600, margin: 0 }}>{isRTL ? 'سجل الدرجات' : 'Grades History'}</h3>
               <button 
                 className="lnk" 
-                onClick={() => { sounds.click(); navigate(`/grades?studentId=${student.id}`) }}
+                onClick={() => { navigate(`/grades?studentId=${student.id}`) }}
                 style={{ fontSize: 13, color: 'var(--c-cyan)', cursor: 'pointer', background: 'none', border: 'none' }}
               >
                 {isRTL ? 'عرض الكل' : 'View All'}
@@ -249,7 +235,7 @@ export default function StudentSelfProfilePage() {
               <h3 style={{ fontSize: 17, fontWeight: 600, margin: 0 }}>{t('full_attendance_history')}</h3>
               <button 
                 className="lnk" 
-                onClick={() => { sounds.click(); navigate('/attendance') }}
+                onClick={() => { navigate('/attendance') }}
                 style={{ fontSize: 13, color: 'var(--c-cyan)', cursor: 'pointer', background: 'none', border: 'none' }}
               >
                 {isRTL ? 'عرض الكل' : 'View All'}

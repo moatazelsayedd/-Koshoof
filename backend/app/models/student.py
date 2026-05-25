@@ -23,7 +23,6 @@ class Student(Base):
 
     # contact
     email              = Column(String, unique=True, nullable=True, index=True)
-    notification_email = Column(String, nullable=True)
 
     # year
     year = Column(SAEnum(StudentYear, native_enum=False), nullable=True)

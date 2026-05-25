@@ -18,6 +18,7 @@ interface AuthContextType {
   isStudent: boolean
   features: Record<string, any>
   loadingFeatures: boolean
+  initialLoading: boolean
 }
 
 const AuthContext = createContext<AuthContextType | null>(null)
@@ -36,6 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
   const [features, setFeatures] = useState<Record<string, any>>({})
   const [loadingFeatures, setLoadingFeatures] = useState(true)
+  const [initialLoading, setInitialLoading] = useState(() => !publicCheckin && !!localStorage.getItem('access_token'))
 
   useEffect(() => {
     if (isCheckinPublicPage()) {
@@ -56,7 +58,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [token])
 
   useEffect(() => {
-    if (!token || isCheckinPublicPage()) return
+    if (isCheckinPublicPage()) { setInitialLoading(false); return }
+    if (!token) { setInitialLoading(false); return }
     let cancelled = false
     getMe()
       .then(res => {
@@ -75,7 +78,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(null)
         }
       })
-    return () => { cancelled = true }
+      .finally(() => { if (!cancelled) setInitialLoading(false) })
+    return () => { cancelled = true; setInitialLoading(false) }
   }, [token])
 
   const login = useCallback((newToken: string, newRefreshToken: string, newUser: User) => {
@@ -130,7 +134,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user, token, setUser,
       login, logout, refreshUser,
       isAuthenticated, isTeacher, isTA, isAdmin, isStaff, isStudent,
-      features, loadingFeatures
+      features, loadingFeatures, initialLoading,
     }}>
       {children}
     </AuthContext.Provider>

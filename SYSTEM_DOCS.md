@@ -1,11 +1,11 @@
-# AttendAI — نظام حضور وتقارير المدرس الخصوصي
+﻿# كُشُوف || Koshoof — نظام حضور وتقارير المدرس الخصوصي
 ## System Documentation v1.0
 
 ---
 
 ### 1. SYSTEM OVERVIEW
 
-AttendAI is a **desktop application** for private teachers and small educational institutions to manage student attendance, grades, fees, quizzes, appeals, and communication via Telegram. It runs entirely locally on Windows with no cloud backend.
+كُشُوف || Koshoof is a **desktop application** for private teachers and small educational institutions to manage student attendance, grades, fees, quizzes, appeals, and communication via Telegram. It runs entirely locally on Windows with no cloud backend.
 
 **Target Users:**
 | Role | Description |
@@ -60,8 +60,8 @@ AttendAI is a **desktop application** for private teachers and small educational
  │             ▼                                       │
  │  ┌──────────────────────┐                           │
  │  │  SQLite Database     │                           │
- │  │  %APPDATA%\AttendAI\ │                           │
- │  │  attendai.db         │                           │
+ │  │  %APPDATA%\\Koshoof\ │                           │
+ │  │  koshoof.db         │                           │
  │  └──────────────────────┘                           │
  └─────────────────────────────────────────────────────┘
           │
@@ -130,8 +130,8 @@ Electron starts
   │      ├─ findFreePort(8700) → dynamic port
   │      ├─ getOrCreateSecretKey() → persistent 512-bit key
   │      ├─ DEV mode → spawn("python", "run.py", --port)
-  │      ├─ PROD mode → spawn("attendai_backend.exe", --port)
-  │      ├─ env: PORT, SECRET_KEY, ATTENDAI_FEATURES_PATH, UPLOAD_PROFILES_DIR
+  │      ├─ PROD mode → spawn("koshoof_backend.exe", --port)
+  │      ├─ env: PORT, SECRET_KEY, KOSHOOF_FEATURES_PATH, UPLOAD_PROFILES_DIR
   │      └─ waitForBackend() → polls /health every 1s (max 60 attempts)
   │
   ├─ 5. startFrontendHttpsServer()
@@ -141,7 +141,7 @@ Electron starts
   │      └─ Proxies /api/* → http://127.0.0.1:{backendPort}
   │
   ├─ 6. createWindow()
-  │      ├─ BrowserWindow 1280x800, title "AttendAI — نظام حضور الطلاب"
+  │      ├─ BrowserWindow 1280x800, title "كُشُوف || Koshoof — نظام حضور الطلاب"
   │      ├─ loadFile(frontend/dist/index.html)
   │      └─ ready-to-show → window.show()
   │
@@ -152,7 +152,7 @@ Electron starts
 
 ### 4. DATABASE SCHEMA
 
-Database: SQLite at `%APPDATA%\AttendAI\attendai.db`
+Database: SQLite at `%APPDATA%\\Koshoof\koshoof.db`
 
 #### users
 | Field | Type | Notes |
@@ -175,7 +175,6 @@ Database: SQLite at `%APPDATA%\AttendAI\attendai.db`
 | full_name | String | NOT NULL |
 | student_code | String | UNIQUE, indexed, NOT NULL |
 | email | String | UNIQUE, nullable, indexed |
-| notification_email | String | Nullable |
 | year | Enum | `first`, `second`, `third`, `fourth` |
 | bio | String | Nullable |
 | photo_url | Text | Base64 JPEG, nullable |
@@ -658,7 +657,7 @@ All endpoints are served under `http://127.0.0.1:{port}`. The Electron HTTPS gat
 
 ### 7. FEATURE FLAGS
 
-Features are loaded from `attendai_features.json` (written by Electron after license heartbeat) or fallback to defaults. Controlled by the licensing server.
+Features are loaded from `koshoof_features.json` (written by Electron after license heartbeat) or fallback to defaults. Controlled by the licensing server.
 
 | Feature Key | Description | Default | Dev |
 |-------------|-------------|---------|-----|
@@ -741,7 +740,7 @@ Role hierarchy: `admin` > `teacher` > `ta` > `student`
 ### 9. FILE STRUCTURE
 
 ```
-Attend_Ai_EXE/
+كُشُوف || Koshoof/
 ├── electron/                      # Electron main process + build config
 │   ├── main.js                    # App lifecycle, backend spawn, licensing
 │   ├── updater.js                 # Mandatory auto-updater (GitHub version.json)
@@ -753,7 +752,7 @@ Attend_Ai_EXE/
 │   └── certs/                     # HTTPS cert.pem + key.pem (self-signed)
 │
 ├── backend/                       # FastAPI Python backend
-│   ├── attendai_backend.spec      # PyInstaller spec file
+│   ├── koshoof_backend.spec      # PyInstaller spec file
 │   ├── run.py                     # Backend entry point (argparse --port)
 │   ├── requirements.txt           # Python dependencies
 │   ├── alembic/                   # DB migration files
@@ -932,8 +931,8 @@ npm run build
 ```bash
 cd backend
 pip install -r requirements.txt
-pyinstaller attendai_backend.spec
-# Output: backend/dist/attendai_backend.exe
+pyinstaller koshoof_backend.spec
+# Output: backend/dist/koshoof_backend.exe
 ```
 
 **Step 3: Build Electron Installer**
@@ -941,7 +940,7 @@ pyinstaller attendai_backend.spec
 cd electron
 npm install
 npx electron-builder build --win
-# Output: electron/dist/AttendAI Setup X.X.X.exe
+# Output: electron/dist/Koshoof Setup X.X.X.exe
 ```
 
 **Step 4: Tag and Release**
@@ -950,7 +949,7 @@ git add .
 git commit -m "release: vX.X.X"
 git tag vX.X.X
 git push origin main --tags
-gh release create vX.X.X "electron/dist/AttendAI Setup X.X.X.exe" --title "AttendAI vX.X.X" --notes "..."
+gh release create vX.X.X "electron/dist/Koshoof Setup X.X.X.exe" --title "Koshoof vX.X.X" --notes "..."
 ```
 
 **Environment Variables:**
@@ -958,7 +957,7 @@ gh release create vX.X.X "electron/dist/AttendAI Setup X.X.X.exe" --title "Atten
 |----------|-------|---------|
 | `PORT` | Backend env | Dynamic backend port (set by Electron) |
 | `SECRET_KEY` | Backend env | JWT signing key (set by Electron) |
-| `ATTENDAI_FEATURES_PATH` | Backend env | Path to features JSON (set by Electron) |
+| `KOSHOOF_FEATURES_PATH` | Backend env | Path to features JSON (set by Electron) |
 | `UPLOAD_PROFILES_DIR` | Backend env | Profile upload directory (set by Electron) |
 | `TELEGRAM_BOT_TOKEN` | Backend .env | Telegram bot token for notifications |
 | `VITE_API_URL` | Frontend .env | API base URL (dev fallback) |
@@ -969,7 +968,7 @@ gh release create vX.X.X "electron/dist/AttendAI Setup X.X.X.exe" --title "Atten
 
 1. **Double launch guard (`isLaunched` flag)**: A `_backendLaunched` boolean flag prevents `launchBackend()` from running twice. However, there is no mutex or inter-process lock beyond Electron's `requestSingleInstanceLock()`.
 
-2. **Temp uploads path (`_MEI` issue)**: PyInstaller extracts to a temp `_MEI*` directory. The storage system tries `./uploads/profiles` which resolves to this temp dir in production. It falls back to `%APPDATA%\AttendAI\uploads\profiles` and system temp dir, which are writable.
+2. **Temp uploads path (`_MEI` issue)**: PyInstaller extracts to a temp `_MEI*` directory. The storage system tries `./uploads/profiles` which resolves to this temp dir in production. It falls back to `%APPDATA%\\Koshoof\uploads\profiles` and system temp dir, which are writable.
 
 3. **Photo storage in DB**: Profile photos are stored as base64 strings directly in the database (both `users.photo_url` and `students.photo_url` columns). This avoids ephemeral disk issues but increases database size.
 
@@ -997,15 +996,15 @@ gh release create vX.X.X "electron/dist/AttendAI Setup X.X.X.exe" --title "Atten
 
 - **The app runs LOCALLY** — no cloud backend. Everything is installed on the teacher's Windows machine.
 - **Frontend is served from Electron**, not a web server. In production, `loadFile()` loads `index.html` from disk. The Node.js HTTPS server on `:5000` is only for mobile QR check-in access.
-- **Backend is a compiled .exe** (PyInstaller). Edit Python source in `backend/app/`, NOT the `.exe`. Rebuild with `pyinstaller attendai_backend.spec`.
-- **Database is SQLite** at `%APPDATA%\AttendAI\attendai.db`. Clear this file to reset all data.
+- **Backend is a compiled .exe** (PyInstaller). Edit Python source in `backend/app/`, NOT the `.exe`. Rebuild with `pyinstaller koshoof_backend.spec`.
+- **Database is SQLite** at `%APPDATA%\\Koshoof\koshoof.db`. Clear this file to reset all data.
 - **To test changes**: rebuild frontend (`cd frontend && npm run build`), then run `cd electron && npm start -- --dev` (uses live Python backend, no EXE rebuild needed).
 - **There is NO RFID** in this system.
 - **Attendance methods**: QR code scan (student's phone) and manual check-in (doctor/TA marks via UI) only.
 - **Primary language**: Arabic (RTL). All UI strings are in Arabic. The `LangContext` hardcodes `lang='ar'` and `isRTL=true`.
 - **Primary color**: Green (`#16a34a` / `--accent-600`).
 - **Licensing**: The app requires an activation code from the licensing server at `hf.space`. Without activation, the activation window blocks all usage.
-- **Features are gated** by the licensing server's response. During development (`ATTENDAI_FEATURES_PATH` not set), `DEV_FEATURES` enables everything.
+- **Features are gated** by the licensing server's response. During development (`KOSHOOF_FEATURES_PATH` not set), `DEV_FEATURES` enables everything.
 - **The frontend uses HashRouter** inside Electron (`file://` protocol) and BrowserRouter in dev (`http://localhost:5173`).
 - **API base URL resolution** happens in `frontend/src/api/client.ts`: Electron → `electronAPI.getBackendPort()`, HTTPS → `/api` proxy, fallback → `port.json` or env var.
 
@@ -1018,16 +1017,16 @@ cd electron && npm start -- --dev
 cd frontend && npm run build
 
 # Build backend EXE
-cd backend && pyinstaller attendai_backend.spec
+cd backend && pyinstaller koshoof_backend.spec
 
 # View launch logs (after app runs once)
-type "%APPDATA%\attendai-desktop\launch.log"
+type "%APPDATA%\\Koshoof-desktop\launch.log"
 
 # Reset license / force activation
-del "%APPDATA%\attendai-desktop\attendai-license.json"
+del "%APPDATA%\\Koshoof-desktop\koshoof-license.json"
 
 # Reset database completely
-del "%APPDATA%\AttendAI\attendai.db"
+del "%APPDATA%\\Koshoof\koshoof.db"
 ```
 
 ---
@@ -1093,17 +1092,17 @@ Every Electron instance must register and heartbeat to this server.
 
 **Device ID:**
 - Generated once on first install as random UUID
-- Stored in encrypted electron-store (`attendai-license.json`)
+- Stored in encrypted electron-store (`koshoof-license.json`)
 - Sent with every heartbeat to identify the device
 - Licensing server tracks `max_devices` per license
-- Electron stores it at: `%APPDATA%\attendai-desktop\attendai-license.json`
+- Electron stores it at: `%APPDATA%\\Koshoof-desktop\koshoof-license.json`
 
 **Features File:**
 After successful heartbeat, Electron writes active features to:
 ```
-%APPDATA%\attendai-desktop\attendai_features.json
+%APPDATA%\\Koshoof-desktop\koshoof_features.json
 ```
-This file is passed to the backend via env var `ATTENDAI_FEATURES_PATH`.
+This file is passed to the backend via env var `KOSHOOF_FEATURES_PATH`.
 The backend reads it on startup via `app.core.features.load_features()` to gate API endpoints.
 
 **Grace Period:**

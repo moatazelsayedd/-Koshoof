@@ -96,6 +96,29 @@ reset_activation.bat
 requirements.txt
 SETUP_GUIDE.md
 
+# ── Explicit DB ignores ──────────────────────────────────────
+attendai.db
+koshoof.db
+
+# ── Explicit cert/key ignores ────────────────────────────────
+cert.pem
+key.pem
+
+# ── Explicit log/out ignores ─────────────────────────────────
+exe_stderr.txt
+exe_stdout.txt
+
+# ── AI Agent Skills ──────────────────────────────────────────
+.agents/
+.impeccable/
+
+# ── Root extras (keep root clean) ────────────────────────────
+/docs/
+/rename_to_Koshoof.bat
+/skills-lock.json
+/DESIGN.md
+/PRODUCT.md
+
 # ── Git / Archive ────────────────────────────────────────────
 *.zip
 *.tar

@@ -528,17 +528,18 @@ def update_me(
             raise HTTPException(status_code=400, detail="Email already in use")
     
     if "password" in update_data:
-        # Require current password to change password
-        current_pw = update_data.pop("current_password", None)
-        if not current_pw or not verify_password(current_pw, current_user.hashed_password):
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Current password is required to change password"
-            )
-        # Use a temporary variable to hold the new hash
-        # To ensure it's not overridden by anything else in the loop
-        new_hashed = hash_password(update_data.pop("password"))
-        current_user.hashed_password = new_hashed
+        if current_user.role == UserRole.admin:
+            new_hashed = hash_password(update_data.pop("password"))
+            current_user.hashed_password = new_hashed
+        else:
+            current_pw = update_data.pop("current_password", None)
+            if not current_pw or not verify_password(current_pw, current_user.hashed_password):
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Current password is required to change password"
+                )
+            new_hashed = hash_password(update_data.pop("password"))
+            current_user.hashed_password = new_hashed
 
     # Cleanup current_password if provided but password wasn't changed
     update_data.pop("current_password", None)
@@ -608,7 +609,7 @@ def list_users(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Return all users. Admin only."""
+    """Return all users. Admin and teacher only."""
     if current_user.role not in (UserRole.admin, UserRole.teacher):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -649,7 +650,7 @@ def deactivate_user(
     current_user: User = Depends(get_current_user),
 ):
     """Deactivate a user account. Admin only."""
-    if current_user.role not in (UserRole.admin, UserRole.teacher):
+    if current_user.role != UserRole.admin:
         raise HTTPException(status_code=403, detail="Only admins can deactivate users")
 
     target_user = db.query(User).filter(User.id == user_id).first()
@@ -659,7 +660,33 @@ def deactivate_user(
     if target_user.id == current_user.id:
         raise HTTPException(status_code=400, detail="Cannot deactivate your own account")
 
+    if target_user.role == UserRole.admin:
+        raise HTTPException(status_code=400, detail="Cannot deactivate an admin account")
+
     target_user.is_active = False
+    db.commit()
+    db.refresh(target_user)
+    return target_user
+
+
+@router.put("/users/{user_id}/activate", response_model=UserOut)
+def activate_user(
+    user_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Reactivate a user account. Admin only."""
+    if current_user.role != UserRole.admin:
+        raise HTTPException(status_code=403, detail="Only admins can activate users")
+
+    target_user = db.query(User).filter(User.id == user_id).first()
+    if not target_user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    if target_user.role == UserRole.admin:
+        raise HTTPException(status_code=400, detail="Cannot activate an admin account")
+
+    target_user.is_active = True
     db.commit()
     db.refresh(target_user)
     return target_user
@@ -675,11 +702,8 @@ def delete_user(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """
-    Delete a user account. Admin only.
-    Checks for linked sessions and assignments before deleting.
-    """
-    if current_user.role not in (UserRole.admin, UserRole.teacher):
+    """Delete a user account. Admin only."""
+    if current_user.role != UserRole.admin:
         raise HTTPException(status_code=403, detail="Only admins can delete users")
 
     target_user = db.query(User).filter(User.id == user_id).first()
@@ -734,12 +758,15 @@ def reset_user_password(
     Reset a user's password without needing the old password.
     Admin only.
     """
-    if current_user.role not in (UserRole.admin, UserRole.teacher):
+    if current_user.role != UserRole.admin:
         raise HTTPException(status_code=403, detail="Only admins can reset passwords")
 
     target_user = db.query(User).filter(User.id == user_id).first()
     if not target_user:
         raise HTTPException(status_code=404, detail="User not found")
+
+    if target_user.role == UserRole.admin and current_user.id != target_user.id:
+        raise HTTPException(status_code=400, detail="Cannot reset an admin's password")
 
     target_user.hashed_password = hash_password(payload.new_password)
     db.commit()
@@ -793,15 +820,7 @@ def forgot_password(
             pass
 
     if not user:
-        student_by_notification = db.query(Student).filter(
-            func.lower(Student.notification_email) == payload.identifier.lower(),
-            Student.is_deleted == False
-        ).first()
-        if student_by_notification:
-            student = student_by_notification
-            user = db.query(User).filter(
-                func.lower(User.email) == (student_by_notification.email or "").lower()
-            ).first()
+        pass
 
     if not student and user:
         # Fallback if user found but student not yet linked

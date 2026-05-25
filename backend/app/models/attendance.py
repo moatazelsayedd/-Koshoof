@@ -14,8 +14,10 @@ class AttendanceStatus(str, enum.Enum):
 
 
 class CheckInMethod(str, enum.Enum):
-    qr     = "qr"
-    manual = "manual"
+    qr               = "qr"
+    manual           = "manual"
+    manual_by_doctor = "manual_by_doctor"
+    auto             = "auto"
 
 
 class Attendance(Base):
@@ -37,6 +39,10 @@ class Attendance(Base):
     trust_score       = Column(Integer, nullable=False, default=100, server_default="100")
     location_verified = Column(Boolean, nullable=False, default=False, server_default="false")
 
+    # Attendance type for smart check-in logic
+    attendance_type    = Column(String, nullable=False, default="present", server_default="present")
+    original_group_id  = Column(String(36), ForeignKey("groups.id"), nullable=True)
+
     # Teacher/TA verification
     verified_by         = Column(String(36), ForeignKey("users.id"), nullable=True)
     verification_reason = Column(String, nullable=True)
@@ -56,7 +62,8 @@ class Attendance(Base):
     )
 
     # Relationships
-    student       = relationship("Student", back_populates="attendance_records")
-    session       = relationship("Session", back_populates="attendance_records")
-    flags         = relationship("AttendanceFlag", back_populates="attendance", cascade="all, delete-orphan")
-    verified_user = relationship("User", foreign_keys=[verified_by])
+    student          = relationship("Student", back_populates="attendance_records")
+    session          = relationship("Session", back_populates="attendance_records")
+    flags            = relationship("AttendanceFlag", back_populates="attendance", cascade="all, delete-orphan")
+    verified_user    = relationship("User", foreign_keys=[verified_by])
+    original_group   = relationship("Group", foreign_keys=[original_group_id])

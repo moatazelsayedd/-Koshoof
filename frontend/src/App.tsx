@@ -8,6 +8,9 @@ const Router = isElectron ? HashRouter : BrowserRouter
 import { LangProvider } from './context/LangContext'
 import Layout from './components/Layout'
 
+// ── Landing ────────────────────────────────────────────────────
+const LandingPage    = lazy(() => import('./pages/Landing/LandingPage'))
+
 // ── Auth ───────────────────────────────────────────────────────
 const LoginPage      = lazy(() => import('./pages/Auth/LoginPage'))
 const ActivatePage   = lazy(() => import('./pages/Auth/ActivatePage'))
@@ -17,13 +20,16 @@ const ResetPasswordPage = lazy(() => import('./pages/Auth/ResetPasswordPage'))
 // ── Staff pages ────────────────────────────────────────────────
 const DashboardPage      = lazy(() => import('./pages/Dashboard/DashboardPage'))
 const StudentsPage       = lazy(() => import('./pages/Students/StudentsPage'))
+const ManualCheckinPage  = lazy(() => import('./pages/ManualCheckin/ManualCheckinPage'))
 const CoursesPage        = lazy(() => import('./pages/Courses/CoursesPage'))
 const SessionsPage       = lazy(() => import('./pages/Sessions/SessionsPage'))
 const SessionDetailsPage = lazy(() => import('./pages/Sessions/SessionDetailsPage'))
+const GroupsPage         = lazy(() => import('./pages/Groups/GroupsPage'))
 const AppealsPage        = lazy(() => import('./pages/Appeals/AppealsPage'))
 const ExamsPage          = lazy(() => import('./pages/ExamsPage'))
 const GradesPage         = lazy(() => import('./pages/GradesPage'))
 const FeesPage           = lazy(() => import('./pages/FeesPage'))
+const AnalyticsPage      = lazy(() => import('./pages/Analytics/AnalyticsPage'))
 const TelegramPage       = lazy(() => import('./pages/TelegramPage'))
 const UsersPage          = lazy(() => import('./pages/UsersPage'))
 
@@ -55,7 +61,7 @@ import { isFeatureEnabled } from './utils/features'
 
 function RequireStaff() {
   const { isAuthenticated, isStaff } = useAuth()
-  if (!isAuthenticated) return <Navigate to="/login" replace />
+  if (!isAuthenticated) return <Navigate to="/" replace />
   if (!isStaff) return <Navigate to="/student-portal" replace />
   return <Outlet />
 }
@@ -67,6 +73,8 @@ function RequireTeacher({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
+
+
 function RequireFeature({ name, children }: { name: string; children: React.ReactNode }) {
   const { isAuthenticated, features, loadingFeatures } = useAuth()
   if (!isAuthenticated) return <Navigate to="/login" replace />
@@ -76,13 +84,15 @@ function RequireFeature({ name, children }: { name: string; children: React.Reac
 }
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated } = useAuth()
-  if (!isAuthenticated) return <Navigate to="/login" replace />
+  const { isAuthenticated, initialLoading } = useAuth()
+  if (initialLoading) return <PageSpinner />
+  if (!isAuthenticated) return <Navigate to="/" replace />
   return <>{children}</>
 }
 
 function RedirectByRole() {
-  const { isAuthenticated, isStaff } = useAuth()
+  const { isAuthenticated, initialLoading, isStaff } = useAuth()
+  if (initialLoading) return <PageSpinner />
   if (!isAuthenticated) return <Navigate to="/login" replace />
   return <Navigate to={isStaff ? '/dashboard' : '/student-portal'} replace />
 }
@@ -91,16 +101,19 @@ function isPublicCheckinRoute(): boolean {
   const loc = useLocation()
   const params = new URLSearchParams(loc.search)
   return (
-    loc.pathname.includes('checkin') ||
-    loc.hash.includes('checkin') ||
+    /\/checkin(\/|\?|#|$)/i.test(loc.pathname) ||
+    /\/checkin(\/|\?|#|$)/i.test(loc.hash) ||
     params.has('token')
   )
 }
 
 /** QR links must never bounce to login — support /?token=... and hash routes */
 function RootEntry() {
+  const { isAuthenticated, initialLoading, isStaff } = useAuth()
   if (isPublicCheckinRoute()) return <CheckInPage />
-  return <RedirectByRole />
+  if (initialLoading) return <PageSpinner />
+  if (isAuthenticated) return <Navigate to={isStaff ? '/dashboard' : '/student-portal'} replace />
+  return <LandingPage />
 }
 
 function FallbackRoute() {
@@ -129,13 +142,16 @@ export default function App() {
                 <Route path="/dashboard"      element={<DashboardPage />} />
                 <Route path="/students"       element={<StudentsPage />} />
                 <Route path="/students/:id"   element={<StudentProfilePage />} />
+                <Route path="/groups"         element={<GroupsPage />} />
                 <Route path="/courses"        element={<CoursesPage />} />
                 <Route path="/sessions"       element={<SessionsPage />} />
                 <Route path="/sessions/:id"   element={<SessionDetailsPage />} />
                 <Route path="/sessions/:id/qr" element={<SessionDetailsPage />} />
                 <Route path="/exams"          element={<RequireFeature name="quizzes"><ExamsPage /></RequireFeature>} />
+                <Route path="/analytics"      element={<RequireFeature name="fees"><AnalyticsPage /></RequireFeature>} />
                 <Route path="/users"          element={<RequireTeacher><UsersPage /></RequireTeacher>} />
                 <Route path="/telegram"       element={<RequireTeacher><RequireFeature name="telegram_bot"><TelegramPage /></RequireFeature></RequireTeacher>} />
+                <Route path="/manual-checkin" element={<RequireFeature name="manual_checkin"><ManualCheckinPage /></RequireFeature>} />
               </Route>
 
               {/* Student portal routes */}

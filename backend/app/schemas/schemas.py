@@ -69,7 +69,6 @@ class StudentProfileResponse(BaseModel):
     full_name:    str
     student_code: str
     email:        Optional[str] = None
-    notification_email: Optional[str] = None
     year:         Optional[StudentYear] = None
     bio:          Optional[str] = None
     photo_url:    Optional[str] = None

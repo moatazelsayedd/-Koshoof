@@ -20,8 +20,8 @@ def get_appdata_dir() -> Path:
     if platform.system() == "Windows":
         base = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
     else:
-        base = Path.home() / ".attendai"
-    return base / "AttendAI"
+        base = Path.home() / ".koshoof"
+    return base / "koshoof-desktop"
 
 
 def get_uploads_dir() -> Path:

@@ -336,7 +336,7 @@ for _d in _frontend_dirs:
 
 if _frontend_dir:
     app.mount("/assets", StaticFiles(directory=str(_frontend_dir / "assets")), name="frontend_assets")
-    for _f in ["favicon.svg", "potsdamer_platz_1k.hdr"]:
+    for _f in ["favicon.png"]:
         _fp = _frontend_dir / _f
         if _fp.exists():
             from fastapi.staticfiles import StaticFiles as _SM

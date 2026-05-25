@@ -113,6 +113,8 @@ exe_stdout.txt
 .impeccable/
 
 # ── Root extras (keep root clean) ────────────────────────────
+/README.md
+/RELEASE_NOTES.md
 /docs/
 /rename_to_Koshoof.bat
 /skills-lock.json

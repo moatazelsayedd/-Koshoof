@@ -1,4 +1,4 @@
-﻿# كُشُوف || Koshoof — نظام حضور وتقارير المدرس الخصوصي
+﻿# كُشُوف || Koshoof — نظام إدارة السنتر
 ## System Documentation v1.0
 
 ---
@@ -141,7 +141,7 @@ Electron starts
   │      └─ Proxies /api/* → http://127.0.0.1:{backendPort}
   │
   ├─ 6. createWindow()
-  │      ├─ BrowserWindow 1280x800, title "كُشُوف || Koshoof — نظام حضور الطلاب"
+  │      ├─ BrowserWindow 1280x800, title "كُشُوف || Koshoof"
   │      ├─ loadFile(frontend/dist/index.html)
   │      └─ ready-to-show → window.show()
   │
